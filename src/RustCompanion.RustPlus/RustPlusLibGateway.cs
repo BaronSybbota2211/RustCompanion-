@@ -149,7 +149,9 @@ public sealed class RustPlusLibGateway : IRustPlusGateway
     private static RpResult<T> Wrap<T>((bool Found, bool Ok, string? Code, string? Message, object? Data) r, Func<object?, T?> map) where T : class
     {
         if (!r.Ok) return RpResult<T>.Fail(r.Code, r.Message);
-        var v = map(r.Data);
+        T? v;
+        try { v = map(r.Data); }
+        catch (Exception ex) { return RpResult<T>.Fail("map_error", "Не удалось разобрать ответ сервера: " + ex.Message); }   // ошибка разбора не должна ронять подключение
         return v is null ? RpResult<T>.Fail("no_data", "Сервер не вернул данные.") : RpResult<T>.Success(v);
     }
 
@@ -173,6 +175,12 @@ public sealed class RustPlusLibGateway : IRustPlusGateway
     private static IReadOnlyList<RpTeamNote> TeamNotes(object d)
     {
         var l = new List<RpTeamNote>();
+        try { CollectNotes(d, l); } catch (Exception) { }     // метки — необязательные данные: при сбое команда всё равно загружается
+        return l;
+    }
+
+    private static void CollectNotes(object d, List<RpTeamNote> l)
+    {
         if (Reflect.P(d, "DeathNote") is { } dn && Reflect.D(Reflect.P(dn, "X")) is { } dx && Reflect.D(Reflect.P(dn, "Y")) is { } dy) l.Add(new RpTeamNote(true, false, dx, dy, null, 0, 0));
         void Add(string prop, bool leader)
         {
@@ -181,7 +189,6 @@ public sealed class RustPlusLibGateway : IRustPlusGateway
                     l.Add(new RpTeamNote(false, leader, x, y, Reflect.S(Reflect.P(n, "Text", "Label")), Reflect.I(Reflect.P(n, "Icon")) ?? 0, Reflect.I(Reflect.P(n, "Color", "Colour")) ?? 0));
         }
         Add("Notes", false); Add("LeaderNotes", true);
-        return l;
     }
 
     public async Task<RpResult<RpMap>> GetMapAsync(CancellationToken ct)

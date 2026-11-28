@@ -20,6 +20,7 @@ public static class NotifyEventIds
     public const string BradleyRespawn = "bradley.respawn";
     public const string Decay = "decay";
     public const string WatchExit = "watch.exit";
+    public const string WatchJoin = "watch.join";
 
     public static string ForTimer(TrackerKind k) => k switch
     {
@@ -52,6 +53,7 @@ public static class NotifyCatalog
         new NotifyEventInfo(NotifyEventIds.Decay, "Гниение: за 5 минут до расчётного разрушения (дополнительно включается у каждой записи)", "Гниение", false),
         // Вход, возвращение, смена сервера и порог групп больше не уведомляются. Для выхода игрока Overlay/Team Chat выбираются в блоке «Игровые уведомления»;
         // этот переключатель управляет только Windows-уведомлением и внешними каналами (Telegram/Discord).
+        new NotifyEventInfo(NotifyEventIds.WatchJoin, "Игрок: вход — Windows-уведомление и внешние каналы (только для игроков, у которых включена кнопка «Уведомления → Вход»)", "Наблюдение за игроками", true),
         new NotifyEventInfo(NotifyEventIds.WatchExit, "Игрок: выход — Windows-уведомление и внешние каналы (Overlay и Team Chat — в «Игровых уведомлениях»)", "Наблюдение за игроками", true),
     };
 }
@@ -88,7 +90,7 @@ public static class OverlayToastKinds
         NotifyEventIds.RustPlusAlarm or GameNotifyKind.Alarm => ToastCategory.Alarm,
         NotifyEventIds.Container => ToastCategory.Timer,
         NotifyEventIds.RustPlusConnection or GameNotifyKind.DeviceUnavailable or NotifyEventIds.WatchExit or GameNotifyKind.PlayerExit => ToastCategory.Warning,
-        GameNotifyKind.DeviceRestored => ToastCategory.Restored,
+        GameNotifyKind.DeviceRestored or NotifyEventIds.WatchJoin or GameNotifyKind.PlayerJoin => ToastCategory.Restored,
         NotifyEventIds.BradleyRespawn or NotifyEventIds.Decay => ToastCategory.Forecast,
         _ when eventId.StartsWith("timer.", StringComparison.Ordinal) => ToastCategory.Timer,
         _ when eventId.StartsWith("forecast.", StringComparison.Ordinal) => ToastCategory.Forecast,

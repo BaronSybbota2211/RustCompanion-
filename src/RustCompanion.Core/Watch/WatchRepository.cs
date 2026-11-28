@@ -86,7 +86,7 @@ public sealed class WatchRepository
         {
             try
             {
-                using var cmd = Sql.Cmd(c, "INSERT INTO watch_entries(server_id,player_key,steam_id,name,group_id) VALUES(@s,@p,@st,@n,@g); SELECT last_insert_rowid();",
+                using var cmd = Sql.Cmd(c, "INSERT INTO watch_entries(server_id,player_key,steam_id,name,group_id,notify_join,notify_leave) VALUES(@s,@p,@st,@n,@g,0,1); SELECT last_insert_rowid();",
                     ("@s", serverId), ("@p", playerKey), ("@st", steamId), ("@n", name), ("@g", groupId));
                 return (long)cmd.ExecuteScalar()!;
             }
@@ -107,6 +107,14 @@ public sealed class WatchRepository
                 IdentityLevel = (IdentityLevel)Math.Clamp(r.GetInt32(9), 0, 1)
             });
             return l;
+        }, ct);
+
+    /// <summary>Включает или выключает уведомления о входе и выходе одного наблюдаемого игрока (кнопка «Уведомления»).</summary>
+    public Task SetNotifyAsync(long watchId, bool join, bool leave, CancellationToken ct = default) =>
+        _db.RunAsync(c =>
+        {
+            using var cmd = Sql.Cmd(c, "UPDATE watch_entries SET notify_join=@j,notify_leave=@l WHERE id=@id", ("@j", join ? 1 : 0), ("@l", leave ? 1 : 0), ("@id", watchId));
+            cmd.ExecuteNonQuery();
         }, ct);
 
     public Task UpdateWatchAsync(WatchEntry w, CancellationToken ct = default) =>

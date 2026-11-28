@@ -29,7 +29,8 @@ public static class GameNotifyKind
     public const string DeviceUnavailable = "game.device_unavailable";
     public const string DeviceRestored = "game.device_restored";
     public const string PlayerExit = "game.player_exit";
-    public static readonly IReadOnlyList<string> All = new[] { Alarm, DeviceUnavailable, DeviceRestored, PlayerExit };
+    public const string PlayerJoin = "game.player_join";
+    public static readonly IReadOnlyList<string> All = new[] { Alarm, DeviceUnavailable, DeviceRestored, PlayerExit, PlayerJoin };
 
     public static string Title(string kind) => kind switch
     {
@@ -37,6 +38,7 @@ public static class GameNotifyKind
         DeviceUnavailable => "Устройство недоступно",
         DeviceRestored => "Доступность устройства восстановлена",
         PlayerExit => "Выход наблюдаемого игрока",
+        PlayerJoin => "Вход наблюдаемого игрока",
         _ => kind
     };
 
@@ -46,6 +48,7 @@ public static class GameNotifyKind
         DeviceUnavailable => s.DeviceUnavailableNotifyChannel,
         DeviceRestored => s.DeviceRestoredNotifyChannel,
         PlayerExit => s.PlayerExitNotifyChannel,
+        PlayerJoin => s.PlayerJoinNotifyChannel,
         _ => 0
     });
 
@@ -57,6 +60,7 @@ public static class GameNotifyKind
             case DeviceUnavailable: s.DeviceUnavailableNotifyChannel = (int)c; break;
             case DeviceRestored: s.DeviceRestoredNotifyChannel = (int)c; break;
             case PlayerExit: s.PlayerExitNotifyChannel = (int)c; break;
+            case PlayerJoin: s.PlayerJoinNotifyChannel = (int)c; break;
         }
     }
 }

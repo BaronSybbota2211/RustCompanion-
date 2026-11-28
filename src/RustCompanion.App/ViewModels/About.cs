@@ -51,6 +51,13 @@ public sealed partial class AboutViewModel : ObservableObject
     };
 
     [RelayCommand]
+    private void OpenLogs()
+    {
+        var dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RustCompanion", "logs");
+        try { System.IO.Directory.CreateDirectory(dir); Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true }); } catch (Exception) { }
+    }
+
+    [RelayCommand]
     private void OpenUrl(string? url)
     {
         // открываем только https-адреса, заданные в этой модели

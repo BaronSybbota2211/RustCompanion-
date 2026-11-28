@@ -109,7 +109,7 @@ public sealed class NotificationDispatcher
             return 0; // защита от повторов
         _last[m.ThrottleKey] = now;
 
-        var eventId = NotifyEventIds.WatchExit;   // уведомляется только выход наблюдаемого игрока
+        var eventId = m.Kind == NotifyKind.Join ? NotifyEventIds.WatchJoin : NotifyEventIds.WatchExit;   // вход и выход наблюдаемого игрока (у каждого игрока включаются кнопкой «Уведомления»)
         var choice = _events.Raise(eventId, m.ThrottleKey, m.Title, m.Text);   // оверлей/Windows — по переключателям события
         var delivered = (choice.Overlay ? 1 : 0) + (choice.System ? 1 : 0);
         if (choice.External)

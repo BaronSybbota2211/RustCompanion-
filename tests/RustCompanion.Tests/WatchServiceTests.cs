@@ -291,3 +291,51 @@ public class ExportAndMigrationTests
         Assert.Single(await new WatchRepository(db2).ListWatchAsync());
     }
 }
+
+public class JoinNotificationTests
+{
+    [Fact]
+    public async Task NewEntry_HasExitOn_JoinOff_AndButtonSavesBothFlags()
+    {
+        var e = new Env(); await e.SeedAsync();
+        var w = (await e.Repo.ListWatchAsync(e.ServerId))[0];
+        Assert.False(w.NotifyJoin); Assert.True(w.NotifyLeave);
+        await e.Repo.SetNotifyAsync(e.WatchId, true, false);
+        w = (await e.Repo.ListWatchAsync(e.ServerId))[0];
+        Assert.True(w.NotifyJoin); Assert.False(w.NotifyLeave);
+    }
+
+    [Fact]
+    public async Task Return_AfterConfirmedExit_Notifies_OnlyWhenJoinIsEnabled()
+    {
+        var e = new Env(); await e.SeedAsync();
+        await e.Repo.SetNotifyAsync(e.WatchId, true, true);
+        e.Bm.Next = () => Env.P(PresenceKind.Present); await e.Mon.RunCycleAsync(default);
+        e.Bm.Next = () => Env.P(PresenceKind.Absent); for (var i = 0; i < 3; i++) await e.Mon.RunCycleAsync(default);
+        e.Bm.Next = () => Env.P(PresenceKind.Present); await e.Mon.RunCycleAsync(default);
+        Assert.Equal(2, e.Windows.Sent.Count);
+        Assert.Contains("покинул", e.Windows.Sent[0].Title); Assert.Contains("зашёл", e.Windows.Sent[1].Title);
+    }
+
+    [Fact]
+    public async Task FirstAppearance_AfterSeenAbsent_Notifies_WhenEnabled_AndNotWhenOff()
+    {
+        var on = new Env(); await on.SeedAsync(); await on.Repo.SetNotifyAsync(on.WatchId, true, true);
+        on.Bm.Next = () => Env.P(PresenceKind.Absent); await on.Mon.RunCycleAsync(default);
+        on.Bm.Next = () => Env.P(PresenceKind.Present); await on.Mon.RunCycleAsync(default);
+        Assert.Single(on.Windows.Sent); Assert.Contains("зашёл", on.Windows.Sent[0].Title);
+
+        var off = new Env(); await off.SeedAsync();
+        off.Bm.Next = () => Env.P(PresenceKind.Absent); await off.Mon.RunCycleAsync(default);
+        off.Bm.Next = () => Env.P(PresenceKind.Present); await off.Mon.RunCycleAsync(default);
+        Assert.Empty(off.Windows.Sent);
+    }
+
+    [Fact]
+    public async Task PlayerAlreadyOnline_WhenAdded_DoesNotProduceJoin()
+    {
+        var e = new Env(); await e.SeedAsync(); await e.Repo.SetNotifyAsync(e.WatchId, true, true);
+        e.Bm.Next = () => Env.P(PresenceKind.Present); await e.Mon.RunCycleAsync(default);
+        Assert.Empty(e.Windows.Sent);
+    }
+}

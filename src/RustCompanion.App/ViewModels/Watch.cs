@@ -18,7 +18,15 @@ public sealed partial class WatchItemViewModel : ObservableObject
 {
     private readonly WatchViewModel _parent;
     public WatchEntry Entry { get; }
-    public WatchItemViewModel(WatchEntry e, WatchViewModel p) { Entry = e; _parent = p; }
+    private readonly bool _init;
+    public WatchItemViewModel(WatchEntry e, WatchViewModel p) { Entry = e; _parent = p; _init = true; NotifyJoin = e.NotifyJoin; NotifyLeave = e.NotifyLeave; _init = false; }
+    // кнопка «Уведомления»: вход и выход этого игрока (сохраняются сразу)
+    [ObservableProperty] private bool _notifyJoin;
+    [ObservableProperty] private bool _notifyLeave;
+    [ObservableProperty] private bool _notifyOpen;
+    public string NotifySummary => NotifyJoin && NotifyLeave ? "🔔 Вход и выход" : NotifyLeave ? "🔔 Выход" : NotifyJoin ? "🔔 Вход" : "🔕 Выкл";
+    partial void OnNotifyJoinChanged(bool value) { OnPropertyChanged(nameof(NotifySummary)); if (!_init) _ = _parent.SaveNotifyAsync(this); }
+    partial void OnNotifyLeaveChanged(bool value) { OnPropertyChanged(nameof(NotifySummary)); if (!_init) _ = _parent.SaveNotifyAsync(this); }
     public string Name => Entry.Name;
     public string SteamText => string.IsNullOrEmpty(Entry.SteamId) ? "SteamID не указан" : "SteamID: " + Entry.SteamId;
     [ObservableProperty] private string _statusText = "Нет данных";
@@ -393,6 +401,12 @@ public sealed partial class WatchViewModel : ObservableObject
             await RefreshAsync();
         }
         catch (InvalidOperationException ex) { Message = ex.Message; }
+    }
+
+    internal async Task SaveNotifyAsync(WatchItemViewModel i)
+    {
+        try { await _repo.SetNotifyAsync(i.Entry.Id, i.NotifyJoin, i.NotifyLeave); i.Entry.NotifyJoin = i.NotifyJoin; i.Entry.NotifyLeave = i.NotifyLeave; }
+        catch (Exception ex) { Message = "Не удалось сохранить уведомления: " + ex.Message; }
     }
 
     internal async Task RemoveAsync(WatchItemViewModel i) { await _repo.RemoveWatchAsync(i.Entry.Id); await RefreshAsync(); }

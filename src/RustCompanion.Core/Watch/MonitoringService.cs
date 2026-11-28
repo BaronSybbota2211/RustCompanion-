@@ -82,14 +82,31 @@ public sealed class MonitoringService
                 await _repo.AddActivityAsync(w.Id, ev.AtUtc, ev.Kind == WatchEventKind.Join ? "join_confirmed" : "exit_confirmed",
                     ev.Kind == WatchEventKind.Exit ? $"Подтверждений отсутствия: {ev.Confirmations}" : "", ct);
 
-                // Вход, возвращение и переход на другой сервер НЕ уведомляются: только запись в историю активности.
-                if (ev.Kind != WatchEventKind.Exit) continue;
+                // Вход/возвращение уведомляется только если включён у игрока (кнопка «Уведомления») и в его группе; выход — так же. Всё остальное — только история.
                 groups.TryGetValue(w.GroupId ?? -1, out var g);
+                if (ev.Kind == WatchEventKind.Join)
+                {
+                    if (w.NotifyJoin && (g?.NotifyJoin ?? true)) await NotifyJoinAsync(w, srv.Name, host, level, ev, ct);
+                    continue;
+                }
+                if (ev.Kind != WatchEventKind.Exit) continue;
                 if (!(w.NotifyLeave && (g?.NotifyLeave ?? true))) continue;
                 await NotifyExitAsync(w, srv.Name, host, level, ev, ct);
             }
         }
         CycleCompleted?.Invoke();
+    }
+
+    private async Task NotifyJoinAsync(WatchEntry w, string serverName, string host, IdentityLevel level, WatchEvent ev, CancellationToken ct)
+    {
+        var note = level == IdentityLevel.Unconfirmed ? "\n(совпадение по нику, личность не подтверждена)" : "";
+        var chat = $"{w.Name} зашёл на {serverName}" + (level == IdentityLevel.Unconfirmed ? " (по нику, не подтверждено)" : "");
+        var overlay = $"{w.Name} зашёл на {serverName}{note}";
+        if (_game is not null)
+            await _game.NotifyAsync(new GameNotification(GameNotifyKind.PlayerJoin, chat, overlay, null, host), ct);
+        await _dispatcher.DispatchAsync(new NotificationMessage(NotifyKind.Join, $"{w.Name} зашёл на {serverName}",
+            $"Игрок обнаружен на сервере в списке Steam Query (опрос периодический, список может быть неполным).\nДостоверность: {level.Ru()}" +
+            (w.SteamId is null ? "" : $"\nSteamID: {w.SteamId}"), $"join:{w.Id}", w.GroupId), ct);
     }
 
     private async Task NotifyExitAsync(WatchEntry w, string serverName, string host, IdentityLevel level, WatchEvent ev, CancellationToken ct)

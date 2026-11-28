@@ -124,7 +124,9 @@ public sealed class Database
         // v12: канал уведомления при срабатывании для каждой сигнализации (0 — выкл, 1 — Team Chat, 2 — Overlay, 3 — оба)
         @"ALTER TABLE rp_devices ADD COLUMN alarm_channel INTEGER NOT NULL DEFAULT 2;",
         // v13: зарезервирована; собственные метки на карте не используются (таблица, если была создана промежуточной сборкой, удаляется)
-        @"DROP TABLE IF EXISTS rp_user_markers;"
+        @"DROP TABLE IF EXISTS rp_user_markers;",
+        // v14: уведомление о входе наблюдаемого игрока включается им самим (кнопка «Уведомления»); раньше флаг ничего не делал, поэтому у всех существующих записей он выключается
+        @"UPDATE watch_entries SET notify_join=0;"
     };
 
     private readonly string _path;

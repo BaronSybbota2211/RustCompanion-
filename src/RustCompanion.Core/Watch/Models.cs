@@ -59,7 +59,7 @@ public sealed class WatchEntry
     public string Name { get; set; } = "";
     public long? GroupId { get; set; }
     public string? Color { get; set; }
-    public bool NotifyJoin { get; set; } = true;
+    public bool NotifyJoin { get; set; }          // вход: по умолчанию выключено, включается кнопкой «Уведомления» у игрока
     public bool NotifyLeave { get; set; } = true;
 }
 
@@ -98,7 +98,8 @@ public static class PresenceMonitor
 
         if (o.Kind == PresenceKind.Present)
         {
-            var wasAway = s.Status == PresenceStatus.ExitConfirmed; // «вернулся» только после подтверждённого выхода
+            // «вошёл/вернулся»: после подтверждённого выхода, а также когда игрока уже видели ОТСУТСТВУЮЩИМ (явный ответ источника) и он впервые появился
+            var wasAway = s.Status == PresenceStatus.ExitConfirmed || (s.Status == PresenceStatus.NotDetected && s.LastPresentUtc is null);
             if (s.Status == PresenceStatus.ExitConfirmed) { s.Episode++; }
             s.Status = PresenceStatus.OnServer;
             s.AbsenceCount = 0;

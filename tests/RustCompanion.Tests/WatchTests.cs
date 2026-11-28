@@ -134,3 +134,18 @@ public class PresenceMonitorTests
         Assert.Equal(crossed, r.Crossed); Assert.Equal(newEp, r.Episode);
     }
 }
+
+public class FirstJoinTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+    [Fact]
+    public void Absent_ThenFirstPresent_EmitsJoin_ButFirstPresentAloneDoesNot()
+    {
+        var s = new MonitorState { WatchId = 7 };
+        Assert.Empty(PresenceMonitor.Apply(s, new PresenceObservation(PresenceKind.Present, T0)).Events);
+        var s2 = new MonitorState { WatchId = 8 };
+        PresenceMonitor.Apply(s2, new PresenceObservation(PresenceKind.Absent, T0));
+        var o = PresenceMonitor.Apply(s2, new PresenceObservation(PresenceKind.Present, T0.AddMinutes(1)));
+        Assert.Single(o.Events); Assert.Equal(WatchEventKind.Join, o.Events[0].Kind);
+    }
+}

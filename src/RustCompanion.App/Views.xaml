@@ -243,6 +243,7 @@
                     </StackPanel>
                 </DockPanel>
             </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <Button Content="Открыть папку журналов (для диагностики)" Command="{Binding OpenLogsCommand}" HorizontalAlignment="Left" Padding="10,2" Margin="0,10,0,0" Background="{StaticResource Line}"/>
             <TextBlock Text="Программа не читает память игры, не внедряется в процесс Rust и не обходит EAC. Ключи API хранятся на вашем компьютере в зашифрованном виде (DPAPI)." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,14,0,0" FontSize="11"/>
         </StackPanel></ScrollViewer>
     </DataTemplate>
@@ -354,6 +355,19 @@
                 <Border Style="{StaticResource CardBorder}"><StackPanel>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource Accent}" FontWeight="SemiBold"/>
+                        <StackPanel DockPanel.Dock="Right" Margin="0,0,12,0">
+                            <ToggleButton x:Name="NotifyBtn" Content="{Binding NotifySummary}" IsChecked="{Binding NotifyOpen, Mode=TwoWay}" Padding="8,2" FontSize="12" ToolTip="Уведомления об этом игроке: вход и выход"/>
+                            <Popup IsOpen="{Binding NotifyOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=NotifyBtn}" Placement="Bottom" StaysOpen="False">
+                                <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="12,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Уведомлять об этом игроке" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Вход на сервер" IsChecked="{Binding NotifyJoin, Mode=TwoWay}"/>
+                                        <CheckBox Content="Выход с сервера" IsChecked="{Binding NotifyLeave, Mode=TwoWay}" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Куда приходят: настройки «Уведомления» и «Игровые уведомления» (Overlay, Team Chat, Telegram, Discord)." Style="{StaticResource Muted}" FontSize="11" MaxWidth="260" Margin="0,8,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </StackPanel>
                         <TextBlock FontSize="15" FontWeight="SemiBold"><Run Text="■ " Foreground="{Binding IndicatorColor}" ToolTip="{Binding IndicatorTip}"/><Run Text="■ " Foreground="{Binding Color}"/><Run Text="{Binding Name, Mode=OneWay}"/><Run Text="  "/><Run Text="{Binding GroupName, Mode=OneWay}" Foreground="{StaticResource MutedBrush}"/></TextBlock>
                     </DockPanel>
                     <TextBlock Text="{Binding SteamText}" Style="{StaticResource Muted}"/>

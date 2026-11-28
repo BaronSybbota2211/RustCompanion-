@@ -60,6 +60,7 @@ public sealed class AppSettings
     public int DeviceUnavailableNotifyChannel { get; set; } = 2;
     public int DeviceRestoredNotifyChannel { get; set; } = 2;
     public int PlayerExitNotifyChannel { get; set; } = 2;
+    public int PlayerJoinNotifyChannel { get; set; } = 2;
 
     // Доступность устройств Rust+ (Smart Alarm, Smart Switch): опрос и число подряд неудачных чтений до состояния «недоступно»
     public int DeviceProbeSeconds { get; set; } = 30;
@@ -84,7 +85,7 @@ public sealed class AppSettings
     public IReadOnlyList<string> Validate()
     {
         var e = new List<string>();
-        foreach (var ch in new[] { AlarmNotifyChannel, DeviceUnavailableNotifyChannel, DeviceRestoredNotifyChannel, PlayerExitNotifyChannel })
+        foreach (var ch in new[] { AlarmNotifyChannel, DeviceUnavailableNotifyChannel, DeviceRestoredNotifyChannel, PlayerExitNotifyChannel, PlayerJoinNotifyChannel })
             if (ch is < 0 or > 3) { e.Add("Канал уведомления должен быть: отключено, Team Chat, Overlay или оба."); break; }
         if (DeviceProbeSeconds < 10) e.Add("Опрос доступности устройств — не чаще раза в 10 с.");
         if (DeviceProbeFailures < 2) e.Add("Для состояния «недоступно» нужно не менее 2 неудачных чтений подряд.");

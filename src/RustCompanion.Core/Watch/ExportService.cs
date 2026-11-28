@@ -15,7 +15,7 @@ public sealed class ExportDocument
     public List<ActivityRow>? Activity { get; set; }
 }
 public sealed class ExportServer { public string Name { get; set; } = ""; public string Host { get; set; } = ""; public int Port { get; set; } public string? SourceKey { get; set; } public bool Favorite { get; set; } }
-public sealed class ExportWatch { public string ServerKey { get; set; } = ""; public string PlayerKey { get; set; } = ""; public string? SteamId { get; set; } public string Name { get; set; } = ""; public string? GroupName { get; set; } public string? Color { get; set; } public bool NotifyJoin { get; set; } = true; public bool NotifyLeave { get; set; } = true; }
+public sealed class ExportWatch { public string ServerKey { get; set; } = ""; public string PlayerKey { get; set; } = ""; public string? SteamId { get; set; } public string Name { get; set; } = ""; public string? GroupName { get; set; } public string? Color { get; set; } public bool NotifyJoin { get; set; } public bool NotifyLeave { get; set; } = true; }
 public sealed class ActivityRow { public string ServerKey { get; set; } = ""; public string PlayerKey { get; set; } = ""; public DateTimeOffset At { get; set; } public string Kind { get; set; } = ""; public string Detail { get; set; } = ""; }
 
 public sealed record ImportReport(int ServersAdded, int GroupsAdded, int WatchAdded, int Skipped);
