@@ -44,6 +44,8 @@ public sealed class AppSettings
     // Rust+ и командный бот (бот по умолчанию выключен)
     public int RustPlusPollSeconds { get; set; } = 15;
     public bool BotEnabled { get; set; }
+    /// <summary>Сообщать в Team Chat о смерти игроков команды (имя, квадрат, время) по данным Rust+.</summary>
+    public bool TeamDeathAnnounce { get; set; } = true;
     public string BotPrefix { get; set; } = "!";
     public string BotLanguage { get; set; } = "ru";
     public string BotDisabledCommands { get; set; } = "";

@@ -166,11 +166,15 @@ public sealed class RustPlusLibGateway : IRustPlusGateway
             Reflect.D(Reflect.P(d, "DayLengthMinutes", "DayLength")), Reflect.D(Reflect.P(d, "TimeScale"))));
 
     public async Task<RpResult<RpTeam>> GetTeamAsync(CancellationToken ct) =>
-        Wrap(await CallAsync(new[] { "GetTeamInfoAsync", "GetTeamAsync" }, ct), d => d is null ? null : new RpTeam(
-            Reflect.U(Reflect.P(d, "LeaderSteamId", "Leader")),
-            Reflect.Items(Reflect.P(d, "Members", "Players")).Select(m => new RpMember(Reflect.U(Reflect.P(m, "SteamId", "Id")) ?? 0, Reflect.S(Reflect.P(m, "Name")) ?? "?",
-                Reflect.B(Reflect.P(m, "IsOnline", "Online")), Reflect.B(Reflect.P(m, "IsAlive", "Alive")), Reflect.D(Reflect.P(m, "X")), Reflect.D(Reflect.P(m, "Y")))).ToList(),
-            TeamNotes(d)));
+        Wrap(await CallAsync(new[] { "GetTeamInfoAsync", "GetTeamAsync" }, ct), d => d is null ? null : MapTeam(d));
+
+    private static RpTeam MapTeam(object d) => new RpTeam(
+        Reflect.U(Reflect.P(d, "LeaderSteamId", "Leader")),
+        Reflect.Items(Reflect.P(d, "Members", "Players")).Select(m => new RpMember(Reflect.U(Reflect.P(m, "SteamId", "Id")) ?? 0, Reflect.S(Reflect.P(m, "Name")) ?? "?",
+            Reflect.B(Reflect.P(m, "IsOnline", "Online")), Reflect.B(Reflect.P(m, "IsAlive", "Alive")), Reflect.D(Reflect.P(m, "X")), Reflect.D(Reflect.P(m, "Y")))).ToList(),
+        TeamNotes(d));
+
+    public event Action<RpTeam>? TeamChanged;
 
     private static IReadOnlyList<RpTeamNote> TeamNotes(object d)
     {
@@ -310,6 +314,12 @@ public sealed class RustPlusLibGateway : IRustPlusGateway
                         if (m is null) { T($"Team Chat: событие {name} без текста"); Raw(name, args); return; }
                         T($"Team Chat: получено сообщение от {m.Name} ({m.SteamId}): «{m.Text}»");
                         ChatReceived?.Invoke(m);
+                    }
+                    else if (name == "OnTeamChanged")
+                    {
+                        // push «команда изменилась»: состав приходит сразу, без ожидания очередного опроса
+                        var ti = Reflect.P(args, "TeamInfo", "Team") ?? args;
+                        if (ti is not null) { var t = MapTeam(ti); T($"Rust+: команда изменилась ({t.Members.Count} игроков)"); TeamChanged?.Invoke(t); }
                     }
                     else if (lower.Contains("clan")) { /* клановый чат не является командным чатом команды */ }
                     else if (name == "OnEntityChanged" || (!hasEntityChanged && (lower.Contains("switch") || lower.Contains("alarm") || lower.Contains("storage") || lower.Contains("entity") || lower.Contains("smartdevice"))))

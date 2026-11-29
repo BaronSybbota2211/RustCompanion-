@@ -27,6 +27,8 @@ public sealed class RustPlusManager : IAsyncDisposable
     public RustPlusSnapshot Snapshot { get; } = new();
     public event Action? Changed;
     public event Action<RpChatMessage>? ChatMessage;
+    /// <summary>Свежий состав команды (опрос, push или запрос карты) вместе с сервером, которому он принадлежит.</summary>
+    public event Action<PairedServer, RpTeam>? TeamUpdated;
     public event Action<PairedServer, RpDeviceChange>? DeviceChanged;
     public bool IsConnected => State == RustPlusState.Connected;
 
@@ -65,9 +67,12 @@ public sealed class RustPlusManager : IAsyncDisposable
     {
         gw.Trace += t => Log(t);
         gw.ChatReceived += m => OnChat(m);
+        gw.TeamChanged += t => { Snapshot.Team = t; RaiseTeam(server, t); };
         gw.DeviceChanged += (id, st) => DeviceChanged?.Invoke(server, new RpDeviceChange(id, st, _clock.UtcNow));
         gw.ConnectionLost += reason => { _diag?.Record("Rust+", SourceState.NoResponse, "Соединение потеряно: " + reason); _lost?.TrySetResult(); };
     }
+
+    private void RaiseTeam(PairedServer server, RpTeam team) { try { TeamUpdated?.Invoke(server, team); } catch (Exception ex) { Log("Команда: ошибка обработчика: " + ex.Message); } }
 
     /// <summary>Диагностическая запись Rust+ (секреты вычищаются DiagnosticsService).</summary>
     public void Log(string message) => _diag?.Record("Rust+", SourceState.Ok, message);
@@ -183,7 +188,7 @@ public sealed class RustPlusManager : IAsyncDisposable
         if (!info.Ok) { Snapshot.InfoError = info.Message; return info.AsPlain(); }
         Snapshot.Info = info.Value; Snapshot.InfoError = null;
         var time = await gw.GetTimeAsync(ct); if (time.Ok) Snapshot.Time = time.Value;
-        var team = await gw.GetTeamAsync(ct); if (team.Ok) Snapshot.Team = team.Value;
+        var team = await gw.GetTeamAsync(ct); if (team.Ok) { Snapshot.Team = team.Value; if (team.Value is not null && Server is { } srvNow) RaiseTeam(srvNow, team.Value); }
         var chat = await gw.GetTeamChatAsync(ct);
         if (chat.Ok && chat.Value is not null)
             foreach (var m in chat.Value.OrderBy(x => x.AtUtc))
@@ -222,7 +227,7 @@ public sealed class RustPlusManager : IAsyncDisposable
     {
         var gw = _gw; if (gw is null || !IsConnected) return null;
         var r = await gw.GetTeamAsync(ct);
-        if (r.Ok && r.Value is not null) { Snapshot.Team = r.Value; return r.Value; }
+        if (r.Ok && r.Value is not null) { Snapshot.Team = r.Value; if (Server is { } srvNow) RaiseTeam(srvNow, r.Value); return r.Value; }
         return null;
     }
 

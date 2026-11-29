@@ -142,6 +142,7 @@ public sealed partial class RustPlusViewModel : ObservableObject
     [ObservableProperty] private string _chatInput = "";
     [ObservableProperty] private string _chatStatus = "";
     [ObservableProperty] private bool _botEnabled;
+    [ObservableProperty] private bool _teamDeathAnnounce = true;
     [ObservableProperty] private string _botPrefix = "!";
     [ObservableProperty] private string _botLanguage = "ru";
     [ObservableProperty] private string _botMessage = "";
@@ -191,7 +192,7 @@ public sealed partial class RustPlusViewModel : ObservableObject
         await ReloadServersAsync();
         HasCredentials = _pairing.HasCredentials;
         var s = _settings.Current;
-        BotEnabled = s.BotEnabled; BotPrefix = s.BotPrefix; BotLanguage = s.BotLanguage;
+        BotEnabled = s.BotEnabled; BotPrefix = s.BotPrefix; BotLanguage = s.BotLanguage; TeamDeathAnnounce = s.TeamDeathAnnounce;
         var disabled = BotSettings.From(s).Disabled;
         BotCommands.Clear();
         foreach (var c in _engine.Commands) BotCommands.Add(new BotCommandRowViewModel(c.Name, c.Describe(s.BotLanguage), !disabled.Contains(c.Name)));
@@ -481,11 +482,11 @@ public sealed partial class RustPlusViewModel : ObservableObject
     private async Task SaveBotAsync()
     {
         var s = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(System.Text.Json.JsonSerializer.Serialize(_settings.Current))!;
-        s.BotEnabled = BotEnabled; s.BotPrefix = BotPrefix.Trim(); s.BotLanguage = BotLanguage;
+        s.BotEnabled = BotEnabled; s.BotPrefix = BotPrefix.Trim(); s.BotLanguage = BotLanguage; s.TeamDeathAnnounce = TeamDeathAnnounce;
         s.BotDisabledCommands = string.Join(",", BotCommands.Where(c => !c.Enabled).Select(c => c.Name));
         var errors = s.Validate();
         if (errors.Count > 0) { BotMessage = string.Join(" ", errors); return; }
         await _settingsRepo.SaveAsync(s); _settings.Update(s);
-        BotMessage = BotEnabled ? "Бот включён: отвечает на команды в командном чате при активном соединении." : "Бот выключен.";
+        BotMessage = (BotEnabled ? "Бот включён: отвечает на команды в командном чате при активном соединении." : "Бот выключен.") + (TeamDeathAnnounce ? " Сообщения о смерти игроков команды: включены." : " Сообщения о смерти игроков команды: выключены.");
     }
 }

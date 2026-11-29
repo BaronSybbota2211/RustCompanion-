@@ -107,6 +107,8 @@ public interface IRustPlusGateway : IAsyncDisposable
     event Action<RpChatMessage>? ChatReceived;
     event Action<ulong, RpDeviceState>? DeviceChanged;
     event Action<string>? ConnectionLost;
+    /// <summary>Push-уведомление Rust+ «команда изменилась» (состав, живы ли игроки, позиции). По умолчанию не используется — состав приходит и при опросе.</summary>
+    event Action<RpTeam>? TeamChanged { add { } remove { } }
     /// <summary>Диагностические сообщения шлюза (без секретов). По умолчанию не используются.</summary>
     event Action<string>? Trace { add { } remove { } }
     Task<RpResult<RpMap>> GetMapAsync(CancellationToken ct) => Task.FromResult(RpResult<RpMap>.Fail("not_supported", "Карта не поддерживается."));

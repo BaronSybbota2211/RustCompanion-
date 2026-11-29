@@ -126,6 +126,7 @@ public partial class App : Application
             services.AddSingleton<ITimerSource>(sp => sp.GetRequiredService<AppTimerSource>());
             services.AddSingleton(BotCommandEngine.CreateDefault());
             services.AddSingleton<RustPlusBotService>();
+            services.AddSingleton(sp => new RustPlusTeamDeathService(sp.GetRequiredService<RustPlusManager>(), sp.GetRequiredService<ISettingsProvider>(), sp.GetRequiredService<IClock>(), sp.GetService<DiagnosticsService>()));
             services.AddSingleton(sp =>
             {
                 var sec = sp.GetRequiredService<ISecretStore>();
@@ -176,6 +177,7 @@ public partial class App : Application
             _sp = services.BuildServiceProvider();
 
             _sp.GetRequiredService<TrayService>(); // создаёт значок в трее
+            _sp.GetRequiredService<RustPlusTeamDeathService>(); // сообщения о смерти игроков команды работают в фоне, вкладка Rust+ может быть закрыта
             _sp.GetRequiredService<RustPlusDeviceRuntime>(); // фоновая обработка событий устройств (тревога Smart Alarm) не зависит от открытой вкладки
             var main = _sp.GetRequiredService<MainViewModel>();
             _window = new MainWindow { DataContext = main };

@@ -356,7 +356,7 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource Accent}" FontWeight="SemiBold"/>
                         <StackPanel DockPanel.Dock="Right" Margin="0,0,12,0">
-                            <ToggleButton x:Name="NotifyBtn" Content="{Binding NotifySummary}" IsChecked="{Binding NotifyOpen, Mode=TwoWay}" Padding="8,2" FontSize="12" ToolTip="Уведомления об этом игроке: вход и выход"/>
+                            <ToggleButton x:Name="NotifyBtn" Style="{StaticResource TextToggle}" Content="{Binding NotifySummary}" IsChecked="{Binding NotifyOpen, Mode=TwoWay}" Padding="8,2" FontSize="12" ToolTip="Уведомления об этом игроке: вход и выход"/>
                             <Popup IsOpen="{Binding NotifyOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=NotifyBtn}" Placement="Bottom" StaysOpen="False">
                                 <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="12,10">
                                     <StackPanel>
@@ -869,6 +869,8 @@
                 <TextBlock Text="Командный бот" FontWeight="SemiBold"/>
                 <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,6" Text="Отвечает в командном чате на команды (!time, !pop, !timer), пока есть соединение. По умолчанию выключен. Команда без данных от сервера сообщает об этом и ничего не выдумывает."/>
                 <CheckBox Content="Бот включён" IsChecked="{Binding BotEnabled}"/>
+                <CheckBox Content="Сообщать в Team Chat о смерти игроков команды (имя, квадрат, время)" IsChecked="{Binding TeamDeathAnnounce}" Margin="0,4,0,0"
+                          ToolTip="По данным Rust+: когда игрок команды (в том числе вы) погибает, в командный чат уходит «Смерть: имя — квадрат, время». Работает при активном соединении и не зависит от включения бота. Если приложение запущено у нескольких игроков, одинаковое сообщение отправляется один раз."/>
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
                     <TextBlock Text="Префикс:" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBox Width="50" Text="{Binding BotPrefix, UpdateSourceTrigger=PropertyChanged}"/>
                     <TextBlock Text="Язык ответов:" VerticalAlignment="Center" Margin="8,0,6,0"/><ComboBox Width="80" ItemsSource="{Binding Languages}" SelectedItem="{Binding BotLanguage}"/>
