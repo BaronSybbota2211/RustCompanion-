@@ -9,10 +9,11 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>RustCompanion.App</RootNamespace>
     <AssemblyName>RustCompanion</AssemblyName>
-    <Version>1.26.0</Version>
+    <Version>1.27.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Resources\app.ico" />
+    <Resource Include="Resources\logo-emblem.png" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />

@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\RustCompanion.Core\RustCompanion.Core.csproj" />
+    <ProjectReference Include="..\..\src\RustCompanion.UpdateCore\RustCompanion.UpdateCore.csproj" />
   </ItemGroup>
 </Project>

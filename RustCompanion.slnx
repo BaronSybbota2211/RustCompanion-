@@ -3,6 +3,8 @@
     <Project Path="src/RustCompanion.Core/RustCompanion.Core.csproj" />
     <Project Path="src/RustCompanion.RustPlus/RustCompanion.RustPlus.csproj" />
     <Project Path="src/RustCompanion.App/RustCompanion.App.csproj" />
+    <Project Path="src/RustCompanion.UpdateCore/RustCompanion.UpdateCore.csproj" />
+    <Project Path="src/RustCompanion.Updater/RustCompanion.Updater.csproj" />
   </Folder>
   <Folder Name="/src/ThirdParty/">
     <Project Path="src/ThirdParty/RustPlusApi/RustPlusApi.csproj" />

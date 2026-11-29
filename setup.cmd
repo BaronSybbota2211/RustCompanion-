@@ -22,8 +22,9 @@ dotnet build src\RustCompanion.App\RustCompanion.App.csproj -c Release --no-rest
 echo [3/6] Tests (optional, failures do not stop the setup)...
 dotnet test tests\RustCompanion.Tests -c Release >> "%LOG%" 2>&1 && echo Tests passed. || echo [WARNING] Tests failed or did not build, see setup.log
 
-echo [4/6] Publishing exe...
+echo [4/6] Publishing exe and Updater...
 dotnet publish src\RustCompanion.App\RustCompanion.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish >> "%LOG%" 2>&1 || (echo [ERROR] Publish failed. Error lines: & findstr /i /c:": error " "%LOG%" & goto :fail)
+dotnet publish src\RustCompanion.Updater\RustCompanion.Updater.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish >> "%LOG%" 2>&1 || (echo [ERROR] Updater publish failed. Error lines: & findstr /i /c:": error " "%LOG%" & goto :fail)
 
 echo [5/6] Installing to %LOCALAPPDATA%\Programs\RustCompanion ...
 set "INSTALL=%LOCALAPPDATA%\Programs\RustCompanion"
@@ -35,6 +36,8 @@ if not exist "%EXE%" (echo [ERROR] %EXE% not found after copy. & goto :fail)
 
 echo [6/6] Creating desktop shortcut (program icon)...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$d=[Environment]::GetFolderPath('Desktop'); $s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d 'Rust Companion.lnk')); $s.TargetPath=$env:EXE; $s.WorkingDirectory=$env:INSTALL; $s.IconLocation=($env:EXE + ',0'); $s.Description='Rust Companion'; $s.Save()" >> "%LOG%" 2>&1 || (echo [ERROR] Could not create the desktop shortcut, see setup.log & goto :fail)
+rem Refresh the Windows icon cache so the shortcut shows the new logo right away
+ie4uinit.exe -show >nul 2>&1
 rem Launcher for this script with the same icon (a .cmd file cannot carry an icon itself)
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path '%~dp0' 'Rust Companion Setup.lnk')); $s.TargetPath='%~dp0setup.cmd'; $s.WorkingDirectory='%~dp0'; $s.IconLocation=($env:INSTALL + '\app.ico'); $s.Description='Rust Companion setup'; $s.Save()" >> "%LOG%" 2>&1
 
