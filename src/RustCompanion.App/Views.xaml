@@ -255,6 +255,8 @@
                 <Button Content="Обновить сервер" Command="{Binding UpdateServerCommand}" Margin="0,0,8,6" Padding="12,4"/>
                 <Button Content="Проверить файлы" Command="{Binding VerifyCommand}" Margin="0,0,8,6" Padding="12,4"/>
                 <Button Content="Отменить загрузку" Command="{Binding CancelDownloadCommand}" Margin="0,0,8,6" Padding="12,4"/>
+                <Button Content="Указать SteamCMD вручную" Command="{Binding ImportSteamCmdCommand}" Margin="0,0,8,6" Padding="12,4" ToolTip="Если SteamCMD не скачивается (SSL, блокировка): скачайте steamcmd.zip в браузере и укажите его здесь"/>
+                <Button Content="Папка SteamCMD" Command="{Binding OpenSteamCmdFolderCommand}" Margin="0,0,8,6" Padding="12,4"/>
             </WrapPanel>
 
             <TextBlock Text="Режим игры" FontWeight="SemiBold" FontSize="15" Margin="0,4,0,4"/>
@@ -371,6 +373,11 @@
             <TextBlock Text="{Binding ProductName}" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,8"/>
             <TextBlock Text="Версия" Style="{StaticResource Muted}"/><TextBlock Text="{Binding Version}" Margin="0,0,0,6"/>
             <TextBlock Text="Дата обновления" Style="{StaticResource Muted}"/><TextBlock Text="{Binding ReleaseDate}" Margin="0,0,0,6"/>
+            <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
+                <Button Content="Проверить обновление" Command="{Binding CheckUpdateCommand}" Padding="12,4" Margin="0,0,8,0"/>
+                <Button Content="Установить обновление" Command="{Binding InstallUpdateCommand}" Padding="12,4" Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolVis}}"/>
+            </StackPanel>
+            <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Muted}" Margin="0,0,0,8"/>
             <TextBlock Text="Авторство" Style="{StaticResource Muted}"/><TextBlock Text="{Binding Author}" Margin="0,0,0,6"/>
             <TextBlock Text="Контакты (Telegram)" Style="{StaticResource Muted}"/>
             <StackPanel Orientation="Horizontal" Margin="0,2,0,6">

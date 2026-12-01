@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using RustCompanion.Updates;
 
 namespace RustCompanion.App.ViewModels;
 
@@ -49,6 +53,52 @@ public sealed partial class AboutViewModel : ObservableObject
         new("Valve Server Queries (A2S)", "онлайн, карта и игроки серверов по прямым запросам", "https://developer.valvesoftware.com/wiki/Server_queries"),
         new("Ввод пользователя", "таймеры РТ, вертолёта, Bradley, гниение; прогнозы — оценка по вашим отметкам", null),
     };
+
+    [ObservableProperty] private string _updateStatus = "";
+    [ObservableProperty] private bool _updateAvailable;
+    [ObservableProperty] private bool _updateBusy;
+
+    /// <summary>Проверяет последний релиз в GitHub Releases (тот же источник, что у Updater.exe) и сообщает, есть ли новая версия.</summary>
+    [RelayCommand]
+    private async Task CheckUpdateAsync()
+    {
+        if (UpdateBusy) return;
+        UpdateBusy = true; UpdateAvailable = false; UpdateStatus = "Проверяю обновления на GitHub…";
+        try
+        {
+            using var client = new UpdateClient();
+            var r = await client.GetLatestAsync(CancellationToken.None);
+            GitHubReleases.TryParseVersion(AppInfo.Version, out var current);
+            switch (r.Kind)
+            {
+                case LatestKind.Ok when r.Info!.Version > GitHubReleases.Normalize(current):
+                    var note = (r.Info.Notes ?? "").Replace("\r", "").Split('\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim();
+                    UpdateAvailable = true;
+                    UpdateStatus = $"Доступна версия {r.Info.Version.ToString(3)} (у вас {AppInfo.Version})." + (note is null ? "" : " Что нового: " + note) + " Нажмите «Установить обновление».";
+                    break;
+                case LatestKind.Ok: UpdateStatus = $"У вас последняя версия ({AppInfo.Version})."; break;
+                case LatestKind.NoReleases: UpdateStatus = "На GitHub пока нет опубликованных релизов."; break;
+                default: UpdateStatus = r.Message; break;
+            }
+        }
+        catch (Exception ex) { UpdateStatus = "Не удалось проверить обновления: " + ex.Message; }
+        finally { UpdateBusy = false; }
+    }
+
+    /// <summary>Запускает Updater.exe из папки программы: он сам закроет эту копию, обновит файлы и запустит новую версию.</summary>
+    [RelayCommand]
+    private void InstallUpdate()
+    {
+        var dir = System.IO.Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
+        var updater = System.IO.Path.Combine(dir, "Updater.exe");
+        if (!System.IO.File.Exists(updater)) { UpdateStatus = "Updater.exe не найден рядом с программой (" + dir + "). Установите программу через setup.cmd или скачайте полный релиз."; return; }
+        try
+        {
+            Process.Start(new ProcessStartInfo(updater) { UseShellExecute = true, WorkingDirectory = dir });
+            UpdateStatus = "Запущен Updater: программа закроется, обновится и откроется снова.";
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { UpdateStatus = "Не удалось запустить Updater: " + ex.Message; }
+    }
 
     [RelayCommand]
     private void OpenLogs()

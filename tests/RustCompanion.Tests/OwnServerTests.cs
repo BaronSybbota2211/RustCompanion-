@@ -340,3 +340,71 @@ public class OwnServerRconTests
     [Fact]
     public async Task Execute_ReturnsNull_WhenNothingListens() => Assert.Null(await Rcon.ExecuteAsync(1, "x", "serverinfo", TimeSpan.FromSeconds(2), default));
 }
+
+public class OwnServerSteamCmdDownloadTests : IClassFixture<OwnServerFixture>
+{
+    private readonly OwnServerFixture _f; public OwnServerSteamCmdDownloadTests(OwnServerFixture f) { _f = f; }
+
+    private static byte[] ZipBytes(params (string Name, string Text)[] entries)
+    {
+        using var ms = new MemoryStream();
+        using (var z = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+            foreach (var (n, t) in entries) { var e = z.CreateEntry(n); using var w = new StreamWriter(e.Open()); w.Write(t); }
+        return ms.ToArray();
+    }
+
+    private sealed class Stub : HttpMessageHandler
+    {
+        public readonly List<string> Urls = new(); public Func<string, HttpResponseMessage> Respond = _ => new HttpResponseMessage(System.Net.HttpStatusCode.OK);
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct) { Urls.Add(r.RequestUri!.ToString()); return Task.FromResult(Respond(r.RequestUri.ToString())); }
+    }
+
+    private static OwnServerPaths Fresh(string temp, string name) { var p = new OwnServerPaths(Path.Combine(temp, name, "RustCompanion")); p.EnsureFolders(); return p; }
+
+    [Fact]
+    public async Task FirstUrlFailsWithSsl_NextOfficialMirrorIsUsed()
+    {
+        var paths = Fresh(_f.Temp, "dl1"); var stub = new Stub();
+        stub.Respond = url => url.Contains("steamcdn-a") ? throw new HttpRequestException("The SSL connection could not be established", new System.Security.Authentication.AuthenticationException("bad cert"))
+            : new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(ZipBytes(("steamcmd.exe", new string('x', 100)))) };
+        var svc = new SteamCmdService(paths, new HttpClient(stub));
+        await svc.EnsureSteamCmdAsync(null, default);
+        Assert.True(File.Exists(paths.SteamCmdExe));
+        Assert.Equal(2, stub.Urls.Count); Assert.Contains("steamcdn-a.akamaihd.net", stub.Urls[0]); Assert.Contains("cdn.cloudflare.steamstatic.com", stub.Urls[1]);
+        Assert.All(stub.Urls, u => Assert.StartsWith("https://", u));
+        await svc.EnsureSteamCmdAsync(null, default);                      // повторно не качает
+        Assert.Equal(2, stub.Urls.Count);
+    }
+
+    [Fact]
+    public async Task AllMirrorsFail_ErrorListsEveryReason_AndSuggestsManualInstall()
+    {
+        var paths = Fresh(_f.Temp, "dl2"); var stub = new Stub { Respond = _ => throw new HttpRequestException("The SSL connection could not be established", new System.Security.Authentication.AuthenticationException("handshake failed")) };
+        var ex = await Assert.ThrowsAsync<IOException>(() => new SteamCmdService(paths, new HttpClient(stub)).EnsureSteamCmdAsync(null, default));
+        Assert.Equal(3, stub.Urls.Count);
+        Assert.Contains("steamcdn-a.akamaihd.net", ex.Message); Assert.Contains("handshake failed", ex.Message); Assert.Contains("Указать SteamCMD вручную", ex.Message);
+        Assert.False(File.Exists(paths.SteamCmdExe));
+    }
+
+    [Fact]
+    public void Describe_ShowsInnerExceptions()
+    {
+        var m = SteamCmdService.Describe(new HttpRequestException("outer", new System.Security.Authentication.AuthenticationException("inner cert")));
+        Assert.Contains("outer", m); Assert.Contains("inner cert", m);
+    }
+
+    [Fact]
+    public void ManualImport_AcceptsZipAndExe_RejectsOthersAndUnsafeZips()
+    {
+        var paths = Fresh(_f.Temp, "dl3"); var svc = new SteamCmdService(paths);
+        var zip = Path.Combine(_f.Temp, "steamcmd.zip"); File.WriteAllBytes(zip, ZipBytes(("steamcmd.exe", new string('y', 100))));
+        svc.ImportSteamCmd(zip); Assert.True(File.Exists(paths.SteamCmdExe));
+        File.Delete(paths.SteamCmdExe);
+        var exe = Path.Combine(_f.Temp, "steamcmd.exe"); File.WriteAllBytes(exe, new byte[60_000]);
+        svc.ImportSteamCmd(exe); Assert.True(File.Exists(paths.SteamCmdExe));
+        var txt = Path.Combine(_f.Temp, "readme.txt"); File.WriteAllText(txt, "x"); Assert.Throws<InvalidDataException>(() => svc.ImportSteamCmd(txt));
+        var evil = Path.Combine(_f.Temp, "evil.zip"); File.WriteAllBytes(evil, ZipBytes(("steamcmd.exe", "x"), ("../escape.txt", "bad")));
+        Assert.Throws<InvalidDataException>(() => svc.ImportSteamCmd(evil)); Assert.False(File.Exists(Path.Combine(_f.Temp, "dl3", "escape.txt")));
+        Assert.Throws<FileNotFoundException>(() => svc.ImportSteamCmd(Path.Combine(_f.Temp, "missing.zip")));
+    }
+}

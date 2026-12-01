@@ -31,12 +31,15 @@ public partial class App : Application
     private DispatcherTimer? _timer;
     private readonly CancellationTokenSource _cts = new();
     private bool _exiting;
+    private IDisposable? _updateExit;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         // отдельный процесс «хост карты» для server.levelurl запускается этим же exe без окна и без остальной программы
         if (RustCompanion.Core.OwnServer.OwnServerHostMode.IsHostMode(e.Args)) { RustCompanion.Core.OwnServer.OwnServerHostMode.Run(e.Args); Shutdown(); return; }
         base.OnStartup(e);
+        // Updater.exe просит программу закрыться перед заменой файлов: выходим штатно (как «Выход» в трее), даже если окно скрыто
+        _updateExit = RustCompanion.Updates.UpdateSignal.Listen(() => Dispatcher.BeginInvoke(new Action(ExitApp)));
         var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RustCompanion");
         Directory.CreateDirectory(dataDir);
 

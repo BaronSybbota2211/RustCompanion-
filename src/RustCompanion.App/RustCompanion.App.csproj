@@ -9,7 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>RustCompanion.App</RootNamespace>
     <AssemblyName>RustCompanion</AssemblyName>
-    <Version>1.28.0</Version>
+    <Version>1.29.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Resources\app.ico" />
@@ -25,5 +25,6 @@
   <ItemGroup>
     <ProjectReference Include="..\RustCompanion.Core\RustCompanion.Core.csproj" />
     <ProjectReference Include="..\RustCompanion.RustPlus\RustCompanion.RustPlus.csproj" />
+    <ProjectReference Include="..\RustCompanion.UpdateCore\RustCompanion.UpdateCore.csproj" />
   </ItemGroup>
 </Project>

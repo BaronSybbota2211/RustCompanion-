@@ -229,3 +229,20 @@ public class UpdateInstallTests : IDisposable
         Assert.True(File.Exists(Path.Combine(install, "RustCompanion.exe")));
     }
 }
+
+public class UpdateSignalTests
+{
+    [Fact]
+    public async Task Request_ReachesAListeningApp_AndFalseWhenNobodyListens()
+    {
+        if (!OperatingSystem.IsWindows()) return;                       // именованные события доступны только в Windows
+        Assert.False(UpdateSignal.Request());
+        var tcs = new TaskCompletionSource<bool>();
+        using (UpdateSignal.Listen(() => tcs.TrySetResult(true)))
+        {
+            Assert.True(UpdateSignal.Request());
+            Assert.True(await Task.WhenAny(tcs.Task, Task.Delay(5000)) == tcs.Task);
+        }
+        Assert.False(UpdateSignal.Request());
+    }
+}

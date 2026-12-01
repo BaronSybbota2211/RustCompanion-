@@ -124,7 +124,7 @@ public sealed partial class OwnServerViewModel : ObservableObject
     {
         DownloadCommand.NotifyCanExecuteChanged(); UpdateServerCommand.NotifyCanExecuteChanged(); VerifyCommand.NotifyCanExecuteChanged(); CancelDownloadCommand.NotifyCanExecuteChanged();
         StartCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged(); RestartCommand.NotifyCanExecuteChanged(); ConnectCommand.NotifyCanExecuteChanged();
-        CleanCommand.NotifyCanExecuteChanged(); ChooseMapCommand.NotifyCanExecuteChanged(); ResetMapCommand.NotifyCanExecuteChanged(); SaveSettingsCommand.NotifyCanExecuteChanged();
+        CleanCommand.NotifyCanExecuteChanged(); ImportSteamCmdCommand.NotifyCanExecuteChanged(); ChooseMapCommand.NotifyCanExecuteChanged(); ResetMapCommand.NotifyCanExecuteChanged(); SaveSettingsCommand.NotifyCanExecuteChanged();
     }
     partial void OnIsBusyChanged(bool value) => UpdateCommands();
 
@@ -197,6 +197,21 @@ public sealed partial class OwnServerViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanMaintain))] private Task UpdateServerAsync() => RunInstallAsync(validate: false);
     [RelayCommand(CanExecute = nameof(CanMaintain))] private Task VerifyAsync() => RunInstallAsync(validate: true);
     private bool CanMaintain() => !IsBusy && IsInstalled && !ServerActive;
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void ImportSteamCmd()
+    {
+        var dlg = new OpenFileDialog { Title = "Укажите steamcmd.zip или steamcmd.exe", Filter = "SteamCMD (steamcmd.zip, steamcmd.exe)|steamcmd.zip;steamcmd.exe|Все файлы (*.*)|*.*", CheckFileExists = true };
+        if (dlg.ShowDialog() != true) return;
+        try { _steam.ImportSteamCmd(dlg.FileName); Message = "SteamCMD установлен вручную. Теперь нажмите «Скачать сервер»."; AddLine("Companion", "SteamCMD добавлен вручную: " + dlg.FileName); }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { Message = "SteamCMD не добавлен: " + ex.Message; }
+    }
+
+    [RelayCommand]
+    private void OpenSteamCmdFolder()
+    {
+        try { Directory.CreateDirectory(_paths.SteamCmd); Process.Start(new ProcessStartInfo(_paths.SteamCmd) { UseShellExecute = true }); } catch (Exception) { }
+    }
+
     [RelayCommand(CanExecute = nameof(CanCancel))] private void CancelDownload() { _installCts?.Cancel(); Message = "Отменяю загрузку…"; }
     private bool CanCancel() => IsBusy && _installCts is not null;
 
@@ -209,7 +224,7 @@ public sealed partial class OwnServerViewModel : ObservableObject
             AddLine("Companion", validate ? "Проверка файлов сервера через SteamCMD…" : IsInstalled ? "Обновление сервера через SteamCMD…" : "Загрузка Rust Dedicated Server (App ID 258550) через SteamCMD…");
             var r = await _steam.InstallOrUpdateAsync(validate, _progress, _installCts.Token);
             Message = r.Message; AddLine(r.Outcome == SteamCmdOutcome.Success ? "Companion" : "Error", r.Message);
-            if (r.Outcome == SteamCmdOutcome.Success) { ProgressValue = 100; ProgressText = "Готово"; }
+            if (r.Outcome == SteamCmdOutcome.Success) { ProgressValue = 100; ProgressText = "Готово"; } else ProgressVisible = false;   // при ошибке полоса не должна висеть: причина — в сообщении выше
         }
         finally
         {

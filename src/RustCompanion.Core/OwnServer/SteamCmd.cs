@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
+using System.Net.Security;
+using System.Security.Authentication;
 using System.Text.RegularExpressions;
 
 namespace RustCompanion.Core.OwnServer;
@@ -13,6 +15,13 @@ public sealed record SteamCmdResult(SteamCmdOutcome Outcome, string Message);
 public sealed class SteamCmdService
 {
     public const string SteamCmdUrl = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip";   // официальный установщик Valve
+    /// <summary>Официальные адреса одного и того же установщика Valve: если один недоступен (SSL, блокировка, сбой), пробуем следующий. Только HTTPS: исполняемый файл по обычному HTTP не качаем.</summary>
+    public static readonly string[] SteamCmdUrls =
+    {
+        SteamCmdUrl,
+        "https://cdn.cloudflare.steamstatic.com/client/installer/steamcmd.zip",
+        "https://cdn.akamai.steamstatic.com/client/installer/steamcmd.zip",
+    };
     public const long MinFreeForInstall = 15L * 1024 * 1024 * 1024;
     public const long MinFreeForUpdate = 5L * 1024 * 1024 * 1024;
 
@@ -62,29 +71,88 @@ public sealed class SteamCmdService
         return line.Trim();
     }
 
-    /// <summary>Скачивает steamcmd.exe с сайта Valve, если его ещё нет (один раз; повторно не скачивается).</summary>
+    /// <summary>Причина ошибки целиком: внутренние исключения (SSL, сброс соединения, сертификат) показываются через « → ».</summary>
+    public static string Describe(Exception ex)
+    {
+        var parts = new List<string>();
+        for (var e = ex; e is not null; e = e.InnerException) if (!string.IsNullOrWhiteSpace(e.Message) && !parts.Contains(e.Message)) parts.Add(e.Message);
+        return string.Join(" → ", parts.Take(3));
+    }
+
+    public static string BuildFailureMessage(IEnumerable<string> failures) =>
+        "Не удалось скачать SteamCMD с официальных адресов Valve.\n" + string.Join("\n", failures.Select(f => " • " + f)) +
+        "\nЧто сделать: проверьте дату и время Windows и подключение к интернету; временно отключите проверку HTTPS в антивирусе, прокси или VPN, которые подменяют сертификаты; " +
+        "если адрес блокируется провайдером, скачайте https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip в браузере и нажмите «Указать SteamCMD вручную».";
+
+    private HttpClient CreateClient(bool tls12Only) => new(new SocketsHttpHandler
+    {
+        ConnectTimeout = TimeSpan.FromSeconds(15),
+        SslOptions = tls12Only ? new SslClientAuthenticationOptions { EnabledSslProtocols = SslProtocols.Tls12 } : new SslClientAuthenticationOptions()
+    }) { Timeout = Timeout.InfiniteTimeSpan };
+
+    private async Task DownloadFileAsync(string url, string dest, bool tls12Only, CancellationToken ct)
+    {
+        var client = _ownHttp ? CreateClient(tls12Only) : _http;
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct); cts.CancelAfter(TimeSpan.FromMinutes(3));
+            await using var src = await client.GetStreamAsync(url, cts.Token).ConfigureAwait(false);
+            await using var dst = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
+            await src.CopyToAsync(dst, 81920, cts.Token).ConfigureAwait(false);
+        }
+        finally { if (_ownHttp) client.Dispose(); }
+    }
+
+    /// <summary>Распаковывает steamcmd.zip в папку SteamCmd (с защитой от выхода за её пределы) и проверяет, что steamcmd.exe на месте.</summary>
+    public void ExtractSteamCmdZip(string zipPath)
+    {
+        Directory.CreateDirectory(_paths.SteamCmd);
+        var destFull = Path.GetFullPath(_paths.SteamCmd).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        using (var z = ZipFile.OpenRead(zipPath))
+            foreach (var e in z.Entries.Where(e => e.Name.Length > 0))
+            {
+                var target = Path.GetFullPath(Path.Combine(destFull, e.FullName));
+                if (!target.StartsWith(destFull, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Небезопасный путь в архиве SteamCMD.");
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!); e.ExtractToFile(target, true);
+            }
+        if (!File.Exists(_paths.SteamCmdExe)) throw new InvalidDataException("В архиве нет steamcmd.exe.");
+    }
+
+    /// <summary>Ручная установка SteamCMD: пользователь указывает скачанный steamcmd.zip или steamcmd.exe.</summary>
+    public void ImportSteamCmd(string path)
+    {
+        if (!File.Exists(path)) throw new FileNotFoundException("Файл не найден.", path);
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext == ".zip") { ExtractSteamCmdZip(path); return; }
+        if (ext == ".exe" && Path.GetFileName(path).Equals("steamcmd.exe", StringComparison.OrdinalIgnoreCase) && new FileInfo(path).Length > 50_000)
+        {
+            Directory.CreateDirectory(_paths.SteamCmd); File.Copy(path, _paths.SteamCmdExe, true); return;
+        }
+        throw new InvalidDataException("Нужен файл steamcmd.zip или steamcmd.exe.");
+    }
+
+    /// <summary>Скачивает steamcmd.exe с официальных адресов Valve, если его ещё нет (один раз; повторно не скачивается). Перебирает зеркала и режимы TLS.</summary>
     public async Task EnsureSteamCmdAsync(IProgress<SteamCmdProgress>? progress, CancellationToken ct)
     {
         if (File.Exists(_paths.SteamCmdExe)) return;
         Directory.CreateDirectory(_paths.SteamCmd);
-        progress?.Report(new SteamCmdProgress("Загрузка SteamCMD", null, "Скачиваю SteamCMD с сайта Valve…"));
-        var zip = Path.Combine(_paths.SteamCmd, "steamcmd.zip.part");
+        var failures = new List<string>(); var zip = Path.Combine(_paths.SteamCmd, "steamcmd.zip.part");
         try
         {
-            await using (var src = await _http.GetStreamAsync(SteamCmdUrl, ct).ConfigureAwait(false))
-            await using (var dst = new FileStream(zip, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true))
-                await src.CopyToAsync(dst, 81920, ct).ConfigureAwait(false);
-            var destFull = Path.GetFullPath(_paths.SteamCmd).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            using (var z = ZipFile.OpenRead(zip))
-                foreach (var e in z.Entries.Where(e => e.Name.Length > 0))
+            foreach (var url in SteamCmdUrls)
+                foreach (var tls12 in _ownHttp ? new[] { false, true } : new[] { false })
                 {
-                    var target = Path.GetFullPath(Path.Combine(destFull, e.FullName));
-                    if (!target.StartsWith(destFull, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Небезопасный путь в архиве SteamCMD.");
-                    Directory.CreateDirectory(Path.GetDirectoryName(target)!); e.ExtractToFile(target, true);
+                    ct.ThrowIfCancellationRequested();
+                    var label = new Uri(url).Host + (tls12 ? " (TLS 1.2)" : "");
+                    progress?.Report(new SteamCmdProgress("Загрузка SteamCMD", null, "Скачиваю SteamCMD: " + label + "…"));
+                    try { await DownloadFileAsync(url, zip, tls12, ct).ConfigureAwait(false); ExtractSteamCmdZip(zip); return; }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                    catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or OperationCanceledException or AuthenticationException)
+                    { failures.Add(label + ": " + Describe(ex)); }
                 }
-            if (!File.Exists(_paths.SteamCmdExe)) throw new InvalidDataException("В архиве SteamCMD нет steamcmd.exe.");
         }
         finally { try { if (File.Exists(zip)) File.Delete(zip); } catch (IOException) { } }
+        throw new IOException(BuildFailureMessage(failures));
     }
 
     /// <summary>Устанавливает или обновляет сервер (validate=true — ещё и проверка файлов). Не качает заново то, что уже есть и актуально.</summary>
