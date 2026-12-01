@@ -1,9 +1,12 @@
-name: Build and publish RustCompanion
+name: Build and publish RustCompanion release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -12,37 +15,145 @@ jobs:
   release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - uses: actions/setup-dotnet@v4
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
 
-      - name: Publish application and updater
+      - name: Read application version
+        id: version
         shell: pwsh
         run: |
-          $app = Get-ChildItem -Recurse -Filter "RustCompanion.App.csproj" | Select-Object -First 1
-          $updater = Get-ChildItem -Recurse -Filter "*Updater*.csproj" | Select-Object -First 1
-          if (!$app -or !$updater) { throw "Projects not found" }
+          [xml]$project = Get-Content "src/RustCompanion.App/RustCompanion.App.csproj"
+          $version = ($project.Project.PropertyGroup |
+            Where-Object { $_.Version } |
+            Select-Object -First 1 -ExpandProperty Version)
 
-          dotnet publish $app.FullName -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$PWD/package/RustCompanion"
-          if ($LASTEXITCODE -ne 0) { throw "App publish failed" }
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            throw "Version not found in csproj"
+          }
 
-          dotnet publish $updater.FullName -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$PWD/package/Updater"
-          if ($LASTEXITCODE -ne 0) { throw "Updater publish failed" }
+          $tag = "v$version"
 
-      - name: Package
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne $tag) {
+            throw "Git tag does not match project version"
+          }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Publish application
         shell: pwsh
         run: |
-          $zip = "RustCompanion-$env:GITHUB_REF_NAME-win-x64.zip"
-          Compress-Archive -Path "package/*" -DestinationPath $zip
-          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+
+          dotnet publish src/RustCompanion.App/RustCompanion.App.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -o package
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Application publish failed"
+          }
+
+      - name: Publish updater
+        shell: pwsh
+        run: |
+          dotnet publish src/RustCompanion.Updater/RustCompanion.Updater.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o package
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Updater publish failed"
+          }
+
+          Copy-Item src/RustCompanion.App/Resources/app.ico package/app.ico -Force
+          Get-ChildItem package -Filter "*.pdb" -Recurse | Remove-Item -Force
+
+      - name: Verify package
+        shell: pwsh
+        run: |
+          foreach ($file in @("RustCompanion.exe", "Updater.exe")) {
+            if (!(Test-Path "package/$file")) {
+              throw "Missing $file"
+            }
+          }
+
+      - name: Create ZIP and SHA256
+        id: package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $zip = "RustCompanion-$env:VERSION-win-x64.zip"
+
+          Compress-Archive -Path "package/*" `
+            -DestinationPath $zip -CompressionLevel Optimal
+
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $zip" | Out-File "$zip.sha256" -Encoding ascii
 
-      - name: Create release
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          ZIP: ${{ steps.package.outputs.zip }}
         shell: pwsh
         run: |
-          $zip = "RustCompanion-$env:GITHUB_REF_NAME-win-x64.zip"
-          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" --repo BaronSybbota2211/RustCompanion- --title "RustCompanion $env:GITHUB_REF_NAME" --generate-notes
+          $repo = "BaronSybbota2211/RustCompanion-"
+
+          # Перемещаем существующий тег на исходный коммит этой сборки.
+          gh api "repos/$repo/git/ref/tags/$env:TAG" *> $null
+
+          if ($LASTEXITCODE -eq 0) {
+            gh api --method PATCH "repos/$repo/git/refs/tags/$env:TAG" `
+              -f "sha=$env:GITHUB_SHA" -F "force=true"
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not update release tag"
+            }
+          }
+
+          gh release view $env:TAG --repo $repo *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+
+          if ($exists) {
+            gh release upload $env:TAG $env:ZIP "$env:ZIP.sha256" `
+              --repo $repo --clobber
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Release upload failed"
+            }
+
+            gh release edit $env:TAG --repo $repo `
+              --title "Rust Companion $env:VERSION" `
+              --notes "Stage 35: Own Rust Server. Windows x64 build. SHA-256 included." `
+              --latest
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Release update failed"
+            }
+          } else {
+            gh release create $env:TAG $env:ZIP "$env:ZIP.sha256" `
+              --repo $repo --target $env:GITHUB_SHA `
+              --title "Rust Companion $env:VERSION" `
+              --notes "Stage 35: Own Rust Server. Windows x64 build. SHA-256 included." `
+              --latest
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Release creation failed"
+            }
+          }
+
+          gh release view $env:TAG --repo $repo
