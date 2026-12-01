@@ -112,7 +112,7 @@ public sealed partial class MainViewModel : ObservableObject
         MonumentsViewModel monuments, MonumentRespawnService monumentSvc,
         ServerBrowserViewModel browser, HotkeysViewModel hotkeys, OverlayViewModel overlayVm, RustCompanion.App.Services.OverlayService overlay, RustPlusViewModel rustPlus,
         RustPlusDevicesViewModel rustPlusDevices, DeviceAvailabilityService availability, ServerCrawler crawler, PlayerDirectoryRepository directory, IClock directoryClock,
-        RustCompanion.Core.Watch.SteamLiveMonitor live)
+        RustCompanion.Core.Watch.SteamLiveMonitor live, OwnServerViewModel ownServer)
     {
         _live = live; _watch = watch; _monitoring = monitoring; _servers = servers; _players = players; _settingsVm = settingsVm; _notifications = notifications;
         _settingsRepo = settingsRepo; _settings = settings; _forecast = forecast; _bradleySvc = bradleySvc; _containerSvc = containerSvc; _decaySvc = decaySvc;
@@ -136,7 +136,7 @@ public sealed partial class MainViewModel : ObservableObject
         Dashboard = new DashboardViewModel(servers, Trackers, clock, title => Selected = Items.FirstOrDefault(i => i.Title == title) ?? Selected);
         Items = new List<NavItem>
         {
-            new("Обзор", Dashboard), new("Rust+", rustPlus), new("Rust+ Устройства", rustPlusDevices), new("Поиск сервера", browser), new("Серверы", servers), new("Наблюдение", watch),
+            new("Обзор", Dashboard), new("Rust+", rustPlus), new("Rust+ Устройства", rustPlusDevices), new("Поиск сервера", browser), new("Серверы", servers), new("Наблюдение", watch), new("Собственный сервер", ownServer),
             new("Мониторинг РТ", Trackers[0]), new("Респавн РТ (счётчик)", monuments), new("Deep Sea", Trackers[1]),
             new("Вертолёт", new GroupViewModel("Вертолёт", new("Ручной таймер", Trackers[2]), new("Прогноз", forecasts.Heli))),
             new("Bradley", new GroupViewModel("Bradley", new("Ручной таймер", Trackers[3]), new("Прогноз (отметки)", forecasts.BradleyAppear), new("После уничтожения", bradley))),

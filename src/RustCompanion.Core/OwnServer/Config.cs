@@ -49,7 +49,7 @@ public static class OwnServerSettingsRules
 /// <summary>Чтение и атомарная запись JSON-файлов конфигурации (сначала временный файл, затем замена).</summary>
 public static class JsonFile
 {
-    public static readonly JsonSerializerOptions Options = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
+    public static readonly JsonSerializerOptions Options = new() { WriteIndented = true, PropertyNameCaseInsensitive = true, Converters = { new JsonStringEnumConverter() } };
 
     public static T? Read<T>(string path) where T : class
     {

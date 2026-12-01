@@ -34,6 +34,8 @@ public partial class App : Application
 
     protected override async void OnStartup(StartupEventArgs e)
     {
+        // отдельный процесс «хост карты» для server.levelurl запускается этим же exe без окна и без остальной программы
+        if (RustCompanion.Core.OwnServer.OwnServerHostMode.IsHostMode(e.Args)) { RustCompanion.Core.OwnServer.OwnServerHostMode.Run(e.Args); Shutdown(); return; }
         base.OnStartup(e);
         var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RustCompanion");
         Directory.CreateDirectory(dataDir);
@@ -172,6 +174,14 @@ public partial class App : Application
             services.AddSingleton<TimerService>();
             services.AddSingleton<ServersViewModel>();
             services.AddSingleton<PlayersViewModel>();
+            services.AddSingleton(RustCompanion.Core.OwnServer.OwnServerPaths.Default());
+            services.AddSingleton<RustCompanion.Core.OwnServer.OwnServerConfigStore>();
+            services.AddSingleton<RustCompanion.Core.OwnServer.AdminRosterStore>();
+            services.AddSingleton<RustCompanion.Core.OwnServer.MapLibrary>();
+            services.AddSingleton<RustCompanion.Core.OwnServer.SteamCmdService>(sp => new RustCompanion.Core.OwnServer.SteamCmdService(sp.GetRequiredService<RustCompanion.Core.OwnServer.OwnServerPaths>()));
+            services.AddSingleton<RustCompanion.Core.OwnServer.OwnServerRuntime>();
+            services.AddSingleton<RustCompanion.Core.OwnServer.OwnServerCleaner>();
+            services.AddSingleton<OwnServerViewModel>();
             services.AddSingleton<SettingsViewModel>();
             services.AddSingleton<MainViewModel>();
             _sp = services.BuildServiceProvider();

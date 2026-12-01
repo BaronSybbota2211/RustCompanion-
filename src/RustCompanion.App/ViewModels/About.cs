@@ -11,7 +11,7 @@ namespace RustCompanion.App.ViewModels;
 public static class AppInfo
 {
     public const string ProductName = "Rust Companion";
-    public const string ReleaseDate = "29.11.2026";
+    public const string ReleaseDate = "01.12.2026";
     public const string Author = "Барон Суббота";
     public const string TelegramHandle = "@Gigibon";
     public const string TelegramUrl = "https://t.me/Gigibon";

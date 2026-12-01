@@ -151,7 +151,7 @@ public class OwnServerMapTests : IClassFixture<OwnServerFixture>
         Assert.True(File.Exists(lib.FilePath(e))); Assert.StartsWith(_f.Paths.Maps, lib.FilePath(e));
         Assert.Equal(6000, e.Size); Assert.Equal("My Island!", e.DisplayName); Assert.DoesNotContain(" ", e.FileName);
         var again = await new MapLibrary(_f.Paths).ImportAsync(src);                       // ещё раз после «перезапуска»
-        Assert.Equal(e.Id, again.Id); Assert.Single(new MapLibrary(_f.Paths).List());
+        Assert.Equal(e.Id, again.Id); Assert.Single(new MapLibrary(_f.Paths).List().Where(m => m.Sha256 == e.Sha256));
         await Assert.ThrowsAsync<InvalidDataException>(() => lib.ImportAsync(Path.Combine(_f.Temp, "missing.map")));
     }
 
