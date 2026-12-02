@@ -1,0 +1,109 @@
+name: Build and publish RustCompanion release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Verify version
+        id: version
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content "src/RustCompanion.App/RustCompanion.App.csproj"
+          $version = ($project.Project.PropertyGroup |
+            Where-Object { $_.Version } |
+            Select-Object -First 1 -ExpandProperty Version)
+
+          if ($version -ne "1.29.0") {
+            throw "Expected version 1.29.0, got $version"
+          }
+
+          if ($env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag does not match project version"
+          }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Restore
+        run: dotnet restore RustCompanion.slnx
+
+      - name: Run tests
+        run: dotnet test tests/RustCompanion.Tests/RustCompanion.Tests.csproj -c Release --no-restore
+
+      - name: Publish application
+        shell: pwsh
+        run: |
+          dotnet publish src/RustCompanion.App/RustCompanion.App.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -o package
+
+          if ($LASTEXITCODE -ne 0) { throw "Application publish failed" }
+
+      - name: Publish updater
+        shell: pwsh
+        run: |
+          dotnet publish src/RustCompanion.Updater/RustCompanion.Updater.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o package
+
+          if ($LASTEXITCODE -ne 0) { throw "Updater publish failed" }
+
+          Copy-Item src/RustCompanion.App/Resources/app.ico package/app.ico -Force
+          Get-ChildItem package -Filter "*.pdb" -Recurse | Remove-Item -Force
+
+      - name: Verify package
+        shell: pwsh
+        run: |
+          foreach ($file in @("RustCompanion.exe", "Updater.exe")) {
+            if (!(Test-Path "package/$file")) {
+              throw "Missing $file"
+            }
+          }
+
+      - name: Create ZIP and SHA256
+        id: package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $zip = "RustCompanion-$env:VERSION-win-x64.zip"
+          Compress-Archive -Path "package/*" -DestinationPath $zip -CompressionLevel Optimal
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zip" | Out-File "$zip.sha256" -Encoding ascii
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ZIP: ${{ steps.package.outputs.zip }}
+        shell: pwsh
+        run: |
+          $tag = "v$env:VERSION"
+          gh release create $tag $env:ZIP "$env:ZIP.sha256" `
+            --title "Rust Companion $env:VERSION" `
+            --notes "Stage 37: CI fixes, SQLite migration repairs, Rust+ reconnection and grid corrections. Windows x64. SHA-256 included." `
+            --latest
+
+          if ($LASTEXITCODE -ne 0) { throw "GitHub Release creation failed" }
