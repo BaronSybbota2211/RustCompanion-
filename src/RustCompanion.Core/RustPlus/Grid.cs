@@ -2,10 +2,14 @@ using System.Text;
 
 namespace RustCompanion.Core.RustPlus;
 
-/// <summary>Квадраты карты Rust (146,28 м): буквы по X слева направо (A…Z, AA…), номера по Y сверху вниз начиная с 0.</summary>
+/// <summary>
+/// Квадраты карты Rust. Формула игры (PositionToGridCoord): клетка = 1024/7 ≈ 146,2857 м; столбец = floor(x / клетка) (буквы A…Z, AA… слева направо),
+/// строка = floor((размер − y) / клетка), то есть номера идут сверху вниз начиная с 0, а сетка привязана к левому верхнему углу мира.
+/// Последняя неполная клетка (остаток карты) тоже считается клеткой, поэтому число клеток = округление вверх.
+/// </summary>
 public static class RpGrid
 {
-    public const double CellSize = 146.28;
+    public const double CellSize = 1024.0 / 7.0;
 
     public static string Letters(int index)
     {

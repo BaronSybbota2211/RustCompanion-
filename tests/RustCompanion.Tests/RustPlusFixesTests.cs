@@ -124,7 +124,7 @@ public class GridAndTextTests
     {
         Assert.Equal("A0", RpGrid.Cell(1, 3999, 4000));
         Assert.Equal("K12", RpGrid.Cell(10 * RpGrid.CellSize + 5, 4000 - (12 * RpGrid.CellSize + 5), 4000));
-        Assert.Equal("AA0", RpGrid.Cell(26 * RpGrid.CellSize + 1, 3999, 4500));
+        Assert.Equal("AA0", RpGrid.Cell(26 * RpGrid.CellSize + 1, 4499, 4500));       // верхний ряд карты 4500: y в метре от верхнего края
         Assert.Null(RpGrid.Cell(null, 5, 4000)); Assert.Null(RpGrid.Cell(5, 5, null)); Assert.Null(RpGrid.Cell(-10, 5, 4000));
     }
 

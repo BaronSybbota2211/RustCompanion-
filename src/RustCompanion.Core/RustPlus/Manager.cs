@@ -185,7 +185,7 @@ public sealed class RustPlusManager : IAsyncDisposable
     private async Task<RpResult> RefreshAsync(IRustPlusGateway gw, bool first, CancellationToken ct)
     {
         var info = await gw.GetInfoAsync(ct);
-        if (!info.Ok) { Snapshot.InfoError = info.Message; return info.AsPlain(); }
+        if (!info.Ok) { Snapshot.InfoError = global::RustCompanion.Core.Net.Redactor.Redact(info.Message); return info.AsPlain(); }      // текст ошибки шлюза может цитировать токен
         Snapshot.Info = info.Value; Snapshot.InfoError = null;
         var time = await gw.GetTimeAsync(ct); if (time.Ok) Snapshot.Time = time.Value;
         var team = await gw.GetTeamAsync(ct); if (team.Ok) { Snapshot.Team = team.Value; if (team.Value is not null && Server is { } srvNow) RaiseTeam(srvNow, team.Value); }

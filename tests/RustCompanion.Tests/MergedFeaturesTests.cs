@@ -34,7 +34,7 @@ public class MigrationMergeTests
     {
         var path = TempDb.NewPath(); new Database(path).Initialize();
         using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path}"); c.Open();
-        Assert.Equal("10", Scalar(c, "PRAGMA user_version"));
+        Assert.Equal(Database.SchemaVersion.ToString(), Scalar(c, "PRAGMA user_version"));
         foreach (var t in new[] { "rp_servers", "rp_devices", "rp_device_commands", "rp_device_pairing_requests", "known_servers", "player_names", "presence_history" })
             Assert.Equal("1", Scalar(c, $"SELECT COUNT(*) FROM sqlite_master WHERE name='{t}'"));
         Assert.Equal("0", Scalar(c, "SELECT COUNT(*) FROM pragma_table_info('servers') WHERE name='bm_id'"));
@@ -99,7 +99,7 @@ public class MigrationMergeTests
         Assert.Equal(("Old Rust", "Legacy Alarm", 55UL, true), (server.Name, device.Name, device.EntityId, device.AlarmNotify));
         Assert.Null(device.AddedAtUtc); Assert.Null(device.LastSyncUtc); Assert.Null(device.LastIsOn);
         using var verify = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path}"); verify.Open();
-        Assert.Equal("10", Scalar(verify, "PRAGMA user_version"));
+        Assert.Equal(Database.SchemaVersion.ToString(), Scalar(verify, "PRAGMA user_version"));
         Assert.Equal("1", Scalar(verify, "SELECT COUNT(*) FROM pragma_table_info('rp_servers') WHERE name='rustplus_id'"));
     }
 }

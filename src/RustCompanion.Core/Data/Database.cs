@@ -123,11 +123,14 @@ public sealed class Database
         @"ALTER TABLE rp_devices ADD COLUMN alarm_text TEXT NOT NULL DEFAULT '';",
         // v12: канал уведомления при срабатывании для каждой сигнализации (0 — выкл, 1 — Team Chat, 2 — Overlay, 3 — оба)
         @"ALTER TABLE rp_devices ADD COLUMN alarm_channel INTEGER NOT NULL DEFAULT 2;",
-        // v13: зарезервирована; собственные метки на карте не используются (таблица, если была создана промежуточной сборкой, удаляется)
-        @"DROP TABLE IF EXISTS rp_user_markers;",
+        // v13: зарезервирован (номер уже использовала промежуточная сборка). Ничего не меняет и ничего не удаляет: таблица rp_user_markers этой сборки, если она есть, остаётся нетронутой.
+        @"SELECT 1;",
         // v14: уведомление о входе наблюдаемого игрока включается им самим (кнопка «Уведомления»); раньше флаг ничего не делал, поэтому у всех существующих записей он выключается
         @"UPDATE watch_entries SET notify_join=0;"
     };
+
+    /// <summary>Актуальная версия схемы = число миграций = PRAGMA user_version свежей базы.</summary>
+    public static int SchemaVersion => Migrations.Length;
 
     private readonly string _path;
     public Database(string path) { _path = path; }
@@ -193,13 +196,54 @@ public sealed class Database
         for (var i = (int)version; i < Migrations.Length; i++)
         {
             using var tx = conn.BeginTransaction();
-            using var cmd = conn.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = Migrations[i] + $"PRAGMA user_version={i + 1};";
-            cmd.ExecuteNonQuery();
+            // Каждая миграция выполняется по операторам и идемпотентна: если столбец/таблица/индекс уже есть (база создана другой сборкой с иным составом миграций
+            // или номер версии откатили), оператор пропускается, а не падает с «duplicate column name». Данные пользователя при этом не трогаются.
+            foreach (var stmt in Statements(Migrations[i]))
+                if (!AlreadyApplied(conn, tx, stmt)) ExecTx(conn, tx, stmt);
+            ExecTx(conn, tx, $"PRAGMA user_version={i + 1}");
             tx.Commit();
         }
     }
+
+    private static IEnumerable<string> Statements(string sql) => sql.Split(';').Select(x => x.Trim()).Where(x => x.Length > 0);
+
+    private static readonly Regex AddColumnRx = new(@"^ALTER TABLE\s+(\w+)\s+ADD COLUMN\s+(\w+)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex RenameColumnRx = new(@"^ALTER TABLE\s+(\w+)\s+RENAME COLUMN\s+(\w+)\s+TO\s+(\w+)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex CreateTableRx = new(@"^CREATE TABLE\s+(?!IF\s+NOT\s+EXISTS)(\w+)\s*\(", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex CreateIndexRx = new(@"^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?!IF\s+NOT\s+EXISTS)(\w+)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>true — результат оператора уже есть в базе, повторять его нельзя и не нужно (столбец добавлен, переименование выполнено, таблица/индекс созданы).</summary>
+    private static bool AlreadyApplied(SqliteConnection c, SqliteTransaction tx, string stmt)
+    {
+        var add = AddColumnRx.Match(stmt);
+        if (add.Success) return HasColumn(c, tx, add.Groups[1].Value, add.Groups[2].Value);
+        var ren = RenameColumnRx.Match(stmt);
+        if (ren.Success) return !HasColumn(c, tx, ren.Groups[1].Value, ren.Groups[2].Value) || HasColumn(c, tx, ren.Groups[1].Value, ren.Groups[3].Value);   // исходного столбца нет или целевой уже существует
+        var ct = CreateTableRx.Match(stmt);
+        if (ct.Success) return ObjectExists(c, tx, "table", ct.Groups[1].Value);
+        var ci = CreateIndexRx.Match(stmt);
+        if (ci.Success) return ObjectExists(c, tx, "index", ci.Groups[1].Value);
+        return false;
+    }
+
+    private static bool HasColumn(SqliteConnection c, SqliteTransaction tx, string table, string column)
+    {
+        using var q = c.CreateCommand(); q.Transaction = tx;
+        q.CommandText = $"PRAGMA table_info({table});";                    // имя таблицы получено из регулярного выражения \w+ (только буквы, цифры и «_»)
+        using var r = q.ExecuteReader();
+        while (r.Read()) if (string.Equals(r.GetString(1), column, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static bool ObjectExists(SqliteConnection c, SqliteTransaction tx, string type, string name)
+    {
+        using var q = c.CreateCommand(); q.Transaction = tx;
+        q.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type=@t AND name=@n COLLATE NOCASE";
+        q.Parameters.AddWithValue("@t", type); q.Parameters.AddWithValue("@n", name);
+        return Convert.ToInt64(q.ExecuteScalar()) > 0;
+    }
+
+    private static void ExecTx(SqliteConnection c, SqliteTransaction tx, string sql) { using var cmd = c.CreateCommand(); cmd.Transaction = tx; cmd.CommandText = sql; cmd.ExecuteNonQuery(); }
 
     // ---- Самовосстановление схемы ----------------------------------------------------------------
     // База могла быть создана другой сборкой приложения с иным составом миграций: номер версии (PRAGMA user_version) совпадает,

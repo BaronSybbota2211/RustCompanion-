@@ -18,10 +18,14 @@ public sealed record RpResult<T>(bool Ok, T? Value, string? Code = null, string?
 
 public static class RpErrors
 {
+    private static readonly System.Text.RegularExpressions.Regex ProtocolName = new(@"rustplus\.auth(?:\.v\d+)?", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
     /// <summary>Эвристика: ответы, говорящие о недействительном токене/авторизации. Точные коды Rust+ в документации библиотеки не описаны — решение по подстрокам.</summary>
     public static bool IsAuth(string? code, string? message)
     {
-        var t = ((code ?? "") + " " + (message ?? "")).ToLowerInvariant();
+        // «rustplus.auth.v1» — название WebSocket-субпротокола, его часто цитируют в сообщениях о сбоях рукопожатия; это не отказ авторизации
+        // (иначе обычный сетевой сбой остановил бы повторы и потребовал повторного сопряжения), поэтому имя субпротокола из проверки исключается.
+        var t = ProtocolName.Replace((code ?? "") + " " + (message ?? ""), " ").ToLowerInvariant();
         return t.Contains("unauthor") || t.Contains("forbidden") || t.Contains("invalid token") || t.Contains("player token") || t.Contains("not authorized") || t.Contains("auth");
     }
     public static bool IsAuth<T>(RpResult<T> r) => !r.Ok && IsAuth(r.Code, r.Message);
