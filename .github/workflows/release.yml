@@ -31,7 +31,7 @@ jobs:
             Where-Object { $_.Version } |
             Select-Object -First 1 -ExpandProperty Version)
 
-          if ($version -ne "1.29.0") {
+          if ($version -ne "1.30.0") {
             throw "Expected version 1.29.0, got $version"
           }
 
@@ -103,7 +103,7 @@ jobs:
           $tag = "v$env:VERSION"
           gh release create $tag $env:ZIP "$env:ZIP.sha256" `
             --title "Rust Companion $env:VERSION" `
-            --notes "Stage 37: CI fixes, SQLite migration repairs, Rust+ reconnection and grid corrections. Windows x64. SHA-256 included." `
+            --notes "Stage 39: Steam avatar support in Watch and Rust+ team, cached Steam profile images. Includes Stage 38 own server fixes. Windows x64. SHA-256 included." `
             --latest
 
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release creation failed" }

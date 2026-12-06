@@ -4,6 +4,8 @@
                     xmlns:svc="clr-namespace:RustCompanion.App.Services"
                     xmlns:app="clr-namespace:RustCompanion.App">
 
+    <app:AvatarConverter x:Key="AvatarConv"/>
+
     <!-- Обзор -->
     <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -513,6 +515,10 @@
             <ItemsControl ItemsSource="{Binding Items}"><ItemsControl.ItemTemplate><DataTemplate>
                 <Border Style="{StaticResource CardBorder}"><StackPanel>
                     <DockPanel>
+                        <Border DockPanel.Dock="Left" Width="36" Height="36" Margin="0,0,10,0" VerticalAlignment="Center"
+                                Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" ToolTip="{Binding SteamText}">
+                            <Image Source="{Binding AvatarUrl, Converter={StaticResource AvatarConv}}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Border>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource Accent}" FontWeight="SemiBold"/>
                         <StackPanel DockPanel.Dock="Right" Margin="0,0,12,0">
                             <ToggleButton x:Name="NotifyBtn" Style="{StaticResource TextToggle}" Content="{Binding NotifySummary}" IsChecked="{Binding NotifyOpen, Mode=TwoWay}" Padding="8,2" FontSize="12" ToolTip="Уведомления об этом игроке: вход и выход"/>
@@ -947,6 +953,10 @@
                 <Button DockPanel.Dock="Right" Content="Карта" Command="{Binding OpenMapCommand}" Padding="10,2" ToolTip="Карта сервера с сеткой, командой и событиями; можно включить «Поверх игры»"/>
                 <TextBlock Text="Команда" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
                 <ItemsControl ItemsSource="{Binding Team}" Margin="0,4,0,0"><ItemsControl.ItemTemplate><DataTemplate><DockPanel Margin="0,2" ToolTip="{Binding Tip}">
+                    <Border Width="28" Height="28" Margin="0,0,8,0" VerticalAlignment="Center"
+                            Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                        <Image Source="{Binding AvatarUrl, Converter={StaticResource AvatarConv}}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Border>
                     <Border Width="12" Height="12" Background="{Binding StateBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBlock Text="{Binding Cell}" DockPanel.Dock="Right" Style="{StaticResource Muted}" Margin="12,0,0,0" MinWidth="36"/>
                     <TextBlock Text="{Binding Name}"/>

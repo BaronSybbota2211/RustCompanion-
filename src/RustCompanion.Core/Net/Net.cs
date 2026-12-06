@@ -251,7 +251,7 @@ public sealed class SteamClient : ISteamStatusSource
             int Int(string n) => p.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
             var id = Str("steamid"); if (id is null) continue;
             var gameId = Str("gameid");
-            res.Add(new SteamPlayerStatus(id, Str("personaname"), Int("personastate"), Int("communityvisibilitystate") == 3, gameId is null ? null : gameId == RustAppId, Str("gameserverip"), DateTimeOffset.UtcNow));
+            res.Add(new SteamPlayerStatus(id, Str("personaname"), Int("personastate"), Int("communityvisibilitystate") == 3, gameId is null ? null : gameId == RustAppId, Str("gameserverip"), DateTimeOffset.UtcNow, SteamAvatars.Pick(Str("avatarfull"), Str("avatarmedium"), Str("avatar"))));
         }
         return res;
     }
@@ -359,7 +359,8 @@ public sealed class SteamClient : ISteamStatusSource
             // Отсутствие gameid НЕ доказывает, что игрок не в игре (детали игры могут быть скрыты) — поэтому null, а не false.
             bool? inRust = gameId is null ? null : gameId == RustAppId;
             return SourceResult<SteamPlayerStatus>.Ok(new SteamPlayerStatus(
-                steamId, Str("personaname"), Int("personastate"), isPublic, inRust, Str("gameserverip"), DateTimeOffset.UtcNow));
+                steamId, Str("personaname"), Int("personastate"), isPublic, inRust, Str("gameserverip"), DateTimeOffset.UtcNow,
+                SteamAvatars.Pick(Str("avatarfull"), Str("avatarmedium"), Str("avatar"))));
         }
         catch (JsonException)
         {

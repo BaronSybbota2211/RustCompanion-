@@ -9,7 +9,7 @@ namespace RustCompanion.Core.Watch;
 public enum LivePresence { Unknown, OnServer, OtherServer, InRustServerUnknown, NotInRust, OnlineGameHidden, Hidden, Error }
 
 /// <summary>Текущее состояние наблюдаемого игрока по данным Steam (онлайн-статус профиля и игровой сервер).</summary>
-public sealed record LiveStatus(LivePresence Presence, string Text, string Detail, DateTimeOffset AtUtc);
+public sealed record LiveStatus(LivePresence Presence, string Text, string Detail, DateTimeOffset AtUtc, string? AvatarUrl = null);
 
 /// <summary>
 /// Быстрая проверка всех наблюдаемых игрок со SteamID64: один пакетный запрос Steam Web API каждые 3 секунды на всех игроков.
@@ -23,7 +23,13 @@ public sealed class SteamLiveMonitor
     private readonly IClock _clock; private readonly DiagnosticsService? _diag;
     private readonly ConcurrentDictionary<long, LiveStatus> _status = new();
     private readonly ConcurrentDictionary<string, (int? GamePort, IReadOnlyCollection<string> Ips, DateTimeOffset At)> _serverInfo = new();
+    private readonly ConcurrentDictionary<string, string> _avatars = new();
     public event Action? Updated;
+
+    /// <summary>Аватарка Steam по SteamID64 (последняя полученная; сохраняется, даже если очередной опрос Steam не удался).</summary>
+    public string? AvatarFor(string? steamId) => !string.IsNullOrEmpty(steamId) && _avatars.TryGetValue(steamId, out var u) ? u : null;
+    /// <summary>Запомнить аватарку сразу при добавлении игрока, не дожидаясь очередного опроса.</summary>
+    public void RememberAvatar(string? steamId, string? url) { if (!string.IsNullOrEmpty(steamId) && SteamAvatars.Pick(url) is { } u) _avatars[steamId] = u; }
 
     public SteamLiveMonitor(WatchRepository repo, ISteamStatusSource steam, IServerQuerySource servers, IClock clock, DiagnosticsService? diag = null)
     { _repo = repo; _steam = steam; _servers = servers; _clock = clock; _diag = diag; }
@@ -79,7 +85,7 @@ public sealed class SteamLiveMonitor
         if (!r.IsOk || r.Value is null)
         {
             var text = r.State switch { SourceState.NotConfigured => "Нужен ключ Steam Web API (Настройки)", SourceState.AccessDenied => "Steam отклонил ключ API", SourceState.RateLimited => "Лимит запросов Steam", _ => "Steam не отвечает" };
-            foreach (var w in watched) _status[w.Id] = new LiveStatus(LivePresence.Error, text, r.Message, now);
+            foreach (var w in watched) _status[w.Id] = new LiveStatus(LivePresence.Error, text, r.Message, now, AvatarFor(w.SteamId));
             _diag?.Record("Наблюдение (Steam, 3 с)", r.State, r.Message);
             Updated?.Invoke(); return;
         }
@@ -87,6 +93,7 @@ public sealed class SteamLiveMonitor
         foreach (var w in watched)
         {
             byId.TryGetValue(w.SteamId!, out var st);
+            if (st?.AvatarUrl is { } av) _avatars[w.SteamId!] = av;
             var match = SteamServerMatch.NotChecked;
             if (st is not null && servers.TryGetValue(w.ServerId, out var srv) && srv.SourceKey is not null && ServerKey.TryParse(srv.SourceKey, out _, out var qp))
             {
@@ -94,7 +101,7 @@ public sealed class SteamLiveMonitor
                 match = SteamMatch.Evaluate(st, ips, qp, gp);
             }
             var p = Classify(st, match); var (txt, det) = Describe(p, st);
-            _status[w.Id] = new LiveStatus(p, txt, det, now);
+            _status[w.Id] = new LiveStatus(p, txt, det, now, AvatarFor(w.SteamId));
         }
         _diag?.Record("Наблюдение (Steam, 3 с)", SourceState.Ok, $"проверено игроков: {watched.Count}");
         Updated?.Invoke();

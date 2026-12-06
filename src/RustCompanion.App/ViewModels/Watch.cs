@@ -39,6 +39,8 @@ public sealed partial class WatchItemViewModel : ObservableObject
     [ObservableProperty] private string _identityText = "";
     [ObservableProperty] private string _indicatorTip = "";
     [ObservableProperty] private string _steamInput = "";
+    /// <summary>Аватарка из профиля Steam (https). Пусто — у игрока нет SteamID64 или Steam её ещё не отдал.</summary>
+    [ObservableProperty] private string? _avatarUrl;
     [ObservableProperty] private string _linkMessage = "";
     [RelayCommand] private Task LinkSteamAsync() => _parent.LinkSteamAsync(this);
     [RelayCommand] private Task UnlinkSteamAsync() => _parent.UnlinkSteamAsync(this);
@@ -50,6 +52,7 @@ public sealed partial class WatchItemViewModel : ObservableObject
     public void ApplyLive(RustCompanion.Core.Watch.LiveStatus? s)
     {
         if (s is null || string.IsNullOrEmpty(Entry.SteamId)) return;
+        if (!string.IsNullOrEmpty(s.AvatarUrl)) AvatarUrl = s.AvatarUrl;
         StatusText = s.Text; DetailsText = $"{s.Detail}  Проверено: {s.AtUtc.ToLocalTime():T}";
         IndicatorColor = s.Presence switch
         {
@@ -295,6 +298,7 @@ public sealed partial class WatchViewModel : ObservableObject
                 vm.GroupName = g?.Name ?? "";
                 vm.Color = w.Color ?? g?.Color ?? "#8F98A3";
                 vm.ApplyIndicator(_mon.IndicatorFor(w.Id));
+                vm.AvatarUrl = _live.AvatarFor(w.SteamId);
                 vm.ApplyLive(_live.For(w.Id));
                 _all.Add(vm);
             }
@@ -380,6 +384,7 @@ public sealed partial class WatchViewModel : ObservableObject
             var id = await _repo.AddWatchAsync(SelectedServer.Id, name, st.SteamId, name, AssignGroup?.Id);
             await _repo.SetIdentityAsync(id, st.SteamId);
             await _dir.RecordNameAsync(st.SteamId, name, _clock.UtcNow);
+            _live.RememberAvatar(st.SteamId, st.AvatarUrl);   // аватарка видна сразу после добавления, не дожидаясь опроса
             SteamAddInput = "";
             Message = $"«{name}» добавлен по SteamID64 {st.SteamId}." + (st.ProfilePublic
                 ? " Профиль открыт: сервер игрока определяется по данным Steam."

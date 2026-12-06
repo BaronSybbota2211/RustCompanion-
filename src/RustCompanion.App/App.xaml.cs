@@ -78,6 +78,8 @@ public partial class App : Application
             services.AddSingleton<SettingsRepository>();
             services.AddSingleton<IServerInfoSource, A2sClient>();
             services.AddHttpClient<ISteamStatusSource, SteamClient>(c => c.Timeout = Timeout.InfiniteTimeSpan);
+            services.AddHttpClient("steam-avatars", c => c.Timeout = TimeSpan.FromSeconds(15));
+            services.AddSingleton(sp => new SteamAvatarService(sp.GetRequiredService<ISteamStatusSource>(), sp.GetRequiredService<IHttpClientFactory>().CreateClient("steam-avatars"), sp.GetRequiredService<IClock>()));
             services.AddSingleton<WatchRepository>();
             services.AddSingleton<RustMapsBindingStore>();
             services.AddSingleton<RustMapsLayerStore>();

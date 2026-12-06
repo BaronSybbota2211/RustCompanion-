@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 using RustCompanion.App.Services;
 using RustCompanion.Core;
 using RustCompanion.Core.Models;
+using RustCompanion.Core.Net;
 using RustCompanion.Core.RustPlus;
 using RustCompanion.Core.Services;
 using RustCompanion.RustPlusAdapter;
@@ -17,7 +18,7 @@ using RustCompanion.RustPlusAdapter;
 namespace RustCompanion.App.ViewModels;
 
 /// <summary>Игрок команды: только квадрат состояния (зелёный — в сети, красный — мёртв, серый — не в сети) и квадрат карты.</summary>
-public sealed record TeamMemberRow(string Name, System.Windows.Media.Brush StateBrush, string? Cell, string Tip);
+public sealed record TeamMemberRow(string Name, System.Windows.Media.Brush StateBrush, string? Cell, string Tip, string? AvatarUrl = null);
 
 public sealed record RpServerItem(PairedServer Server) { public override string ToString() => RustPlusRoutes.HasDirectAddress(Server.Ip, Server.Port) ? $"{Server.Name}  ({Server.Ip}:{Server.Port})" : Server.Name; }
 
@@ -158,6 +159,8 @@ public sealed partial class RustPlusViewModel : ObservableObject
     }
 
     private readonly RustMapsClient _rustMaps;
+    private readonly SteamAvatarService _avatars;
+    private bool _avatarBusy;
     private MapWindow? _mapWindow;
     [RelayCommand]
     private void OpenMap()
@@ -168,8 +171,8 @@ public sealed partial class RustPlusViewModel : ObservableObject
 
     public RustPlusViewModel(RustPlusManager mgr, PairedServerRepository servers, RpDeviceRepository devices, RustPlusDeviceEvents events, RustPlusPairing pairing,
         RustPlusBotService bot, BotCommandEngine engine, ISettingsProvider settings, RustCompanion.Core.Data.SettingsRepository settingsRepo, AppTimerSource timers, IClock clock, DiagnosticsService diag,
-        RustPlusHub hub, RustPlusFcmService fcmService, FcmEventRouter router, RpDevicePairingRepository pairingRequests, RustPlusDevicePairingService pairingService, RustPlusDeviceController controller, RustMapsClient rustMaps)
-    { _rustMaps = rustMaps; _controller = controller; _mgr = mgr; _servers = servers; _devices = devices; _events = events; _pairing = pairing; _engine = engine; _settings = settings; _settingsRepo = settingsRepo; _timers = timers; _clock = clock; _diag = diag; _hub = hub; _fcmService = fcmService; _router = router; _pairingRequests = pairingRequests; _pairingService = pairingService;
+        RustPlusHub hub, RustPlusFcmService fcmService, FcmEventRouter router, RpDevicePairingRepository pairingRequests, RustPlusDevicePairingService pairingService, RustPlusDeviceController controller, RustMapsClient rustMaps, SteamAvatarService avatars)
+    { _avatars = avatars; _rustMaps = rustMaps; _controller = controller; _mgr = mgr; _servers = servers; _devices = devices; _events = events; _pairing = pairing; _engine = engine; _settings = settings; _settingsRepo = settingsRepo; _timers = timers; _clock = clock; _diag = diag; _hub = hub; _fcmService = fcmService; _router = router; _pairingRequests = pairingRequests; _pairingService = pairingService;
         _ = bot;   // сервис бота подписывается на чат при создании
         _mgr.Changed += () => OnUi(RefreshState);
         _mgr.ChatMessage += m => OnUi(() => AddChat(m));
@@ -258,14 +261,30 @@ public sealed partial class RustPlusViewModel : ObservableObject
         TimeLine = snap.Time?.Time is { } t && _mgr.IsConnected ? $"Время в игре: {TimeSpan.FromHours(((t % 24) + 24) % 24):hh\\:mm}" : "";
         UpdatedLine = snap.UpdatedUtc is { } u ? "Обновлено: " + u.ToLocalTime().ToString("T") : "";
         Team.Clear();
+        var teamIds = new List<ulong>();
         if (_mgr.IsConnected && snap.Team is { } team)
             foreach (var m in team.Members)
             {
+                teamIds.Add(m.SteamId);
                 var online = m.Online == true;
                 var brush = !online ? BellBrushes.Gray : m.Alive == false ? BellBrushes.Red : BellBrushes.Green;
                 var cell = online ? RpGrid.Cell(m.X, m.Y, snap.Info?.MapSize) : null;
-                Team.Add(new TeamMemberRow(m.Name, brush, cell, !online ? "Не в сети" : m.Alive == false ? "Мёртв" : "В сети"));
+                Team.Add(new TeamMemberRow(m.Name, brush, cell, !online ? "Не в сети" : m.Alive == false ? "Мёртв" : "В сети", _avatars.TryGet(m.SteamId)));
             }
+        EnsureAvatars(teamIds);
+    }
+
+    /// <summary>Подгрузить аватарки тимейтов (Steam Web API или публичный профиль) и перерисовать список, когда они появятся. Неудача кэшируется на 5 минут, цикла обновлений нет.</summary>
+    private void EnsureAvatars(List<ulong> ids)
+    {
+        if (_avatarBusy || ids.Count == 0 || !_avatars.NeedsLookup(ids)) return;
+        _avatarBusy = true;
+        _ = Task.Run(async () =>
+        {
+            var changed = false;
+            try { changed = await _avatars.EnsureAsync(ids); } catch (Exception) { }
+            OnUi(() => { _avatarBusy = false; if (changed) RefreshState(); });
+        });
     }
 
     private async Task OnDeviceChangedAsync(PairedServer srv, RpDeviceChange change)

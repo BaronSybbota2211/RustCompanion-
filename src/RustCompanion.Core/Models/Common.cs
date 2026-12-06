@@ -62,4 +62,4 @@ public sealed class PlayerEntry
 }
 public sealed record SteamPlayerStatus(
     string SteamId, string? PersonaName, int PersonaState, bool ProfilePublic,
-    bool? InRust, string? ReportedServer, DateTimeOffset FetchedAtUtc);
+    bool? InRust, string? ReportedServer, DateTimeOffset FetchedAtUtc, string? AvatarUrl = null);
