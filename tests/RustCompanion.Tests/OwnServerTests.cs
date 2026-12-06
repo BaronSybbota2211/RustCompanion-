@@ -181,12 +181,13 @@ public class OwnServerMapTests : IClassFixture<OwnServerFixture>
 public class OwnServerLaunchTests
 {
     [Fact]
-    public void ProceduralLaunch_HasLocalIp_Ports_AndWorldParameters()
+    public void ProceduralLaunch_MatchesTheWorkingPack_Ports_AndWorldParameters()
     {
         var s = new OwnServerSettings { Name = "Мой", Port = 28015, RconPort = 28016, RconPassword = "pw", MaxPlayers = 12, WorldSize = 3500, Seed = 777 };
-        var a = ServerLaunchBuilder.BuildArguments(s, @"C:\logs\r.log", null);
-        Assert.Contains("-batchmode", a); Assert.Contains("-nographics", a); Assert.Contains("-logfile \"C:\\logs\\r.log\"", a);
-        Assert.Contains("+server.ip 127.0.0.1", a); Assert.Contains("+server.port 28015", a); Assert.Contains("+server.maxplayers 12", a);
+        var a = ServerLaunchBuilder.BuildArguments(s, @"C:\logs\r.log", (string?)null);
+        Assert.Contains("-batchmode", a); Assert.Contains("-logfile \"C:\\logs\\r.log\"", a);
+        Assert.DoesNotContain("-nographics", a); Assert.DoesNotContain("+server.ip", a);          // рабочий комплект START_SERVER.bat их не использует
+        Assert.Contains("+server.port 28015", a); Assert.Contains("+server.maxplayers 12", a);
         Assert.Contains("+rcon.ip 127.0.0.1", a); Assert.Contains("+server.level \"Procedural Map\"", a); Assert.Contains("+server.worldsize 3500", a); Assert.Contains("+server.seed 777", a);
         Assert.DoesNotContain("levelurl", a);
     }
@@ -345,6 +346,8 @@ public class OwnServerSteamCmdDownloadTests : IClassFixture<OwnServerFixture>
 {
     private readonly OwnServerFixture _f; public OwnServerSteamCmdDownloadTests(OwnServerFixture f) { _f = f; }
 
+    internal static byte[] FakeExe(byte fill = 7) { var b = Enumerable.Repeat(fill, 60_000).ToArray(); b[0] = (byte)'M'; b[1] = (byte)'Z'; return b; }
+
     private static byte[] ZipBytes(params (string Name, string Text)[] entries)
     {
         using var ms = new MemoryStream();
@@ -359,6 +362,8 @@ public class OwnServerSteamCmdDownloadTests : IClassFixture<OwnServerFixture>
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct) { Urls.Add(r.RequestUri!.ToString()); return Task.FromResult(Respond(r.RequestUri.ToString())); }
     }
 
+    private static string FakeExeText() => "MZ" + new string('x', 60_000);       // текстовое представление для ZipBytes (содержимое важно только заголовком и размером)
+
     private static OwnServerPaths Fresh(string temp, string name) { var p = new OwnServerPaths(Path.Combine(temp, name, "RustCompanion")); p.EnsureFolders(); return p; }
 
     [Fact]
@@ -366,8 +371,8 @@ public class OwnServerSteamCmdDownloadTests : IClassFixture<OwnServerFixture>
     {
         var paths = Fresh(_f.Temp, "dl1"); var stub = new Stub();
         stub.Respond = url => url.Contains("steamcdn-a") ? throw new HttpRequestException("The SSL connection could not be established", new System.Security.Authentication.AuthenticationException("bad cert"))
-            : new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(ZipBytes(("steamcmd.exe", new string('x', 100)))) };
-        var svc = new SteamCmdService(paths, new HttpClient(stub));
+            : new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(ZipBytes(("steamcmd.exe", FakeExeText()))) };
+        var svc = new SteamCmdService(paths, new HttpClient(stub), TimeSpan.Zero);
         await svc.EnsureSteamCmdAsync(null, default);
         Assert.True(File.Exists(paths.SteamCmdExe));
         Assert.Equal(2, stub.Urls.Count); Assert.Contains("steamcdn-a.akamaihd.net", stub.Urls[0]); Assert.Contains("cdn.cloudflare.steamstatic.com", stub.Urls[1]);
@@ -380,7 +385,7 @@ public class OwnServerSteamCmdDownloadTests : IClassFixture<OwnServerFixture>
     public async Task AllMirrorsFail_ErrorListsEveryReason_AndSuggestsManualInstall()
     {
         var paths = Fresh(_f.Temp, "dl2"); var stub = new Stub { Respond = _ => throw new HttpRequestException("The SSL connection could not be established", new System.Security.Authentication.AuthenticationException("handshake failed")) };
-        var ex = await Assert.ThrowsAsync<IOException>(() => new SteamCmdService(paths, new HttpClient(stub)).EnsureSteamCmdAsync(null, default));
+        var ex = await Assert.ThrowsAsync<IOException>(() => new SteamCmdService(paths, new HttpClient(stub), TimeSpan.Zero).EnsureSteamCmdAsync(null, default));
         Assert.Equal(3, stub.Urls.Count);
         Assert.Contains("steamcdn-a.akamaihd.net", ex.Message); Assert.Contains("handshake failed", ex.Message); Assert.Contains("Указать SteamCMD вручную", ex.Message);
         Assert.False(File.Exists(paths.SteamCmdExe));
@@ -397,10 +402,10 @@ public class OwnServerSteamCmdDownloadTests : IClassFixture<OwnServerFixture>
     public void ManualImport_AcceptsZipAndExe_RejectsOthersAndUnsafeZips()
     {
         var paths = Fresh(_f.Temp, "dl3"); var svc = new SteamCmdService(paths);
-        var zip = Path.Combine(_f.Temp, "steamcmd.zip"); File.WriteAllBytes(zip, ZipBytes(("steamcmd.exe", new string('y', 100))));
+        var zip = Path.Combine(_f.Temp, "steamcmd.zip"); File.WriteAllBytes(zip, ZipBytes(("steamcmd.exe", FakeExeText())));
         svc.ImportSteamCmd(zip); Assert.True(File.Exists(paths.SteamCmdExe));
         File.Delete(paths.SteamCmdExe);
-        var exe = Path.Combine(_f.Temp, "steamcmd.exe"); File.WriteAllBytes(exe, new byte[60_000]);
+        var exe = Path.Combine(_f.Temp, "steamcmd.exe"); File.WriteAllBytes(exe, FakeExe());
         svc.ImportSteamCmd(exe); Assert.True(File.Exists(paths.SteamCmdExe));
         var txt = Path.Combine(_f.Temp, "readme.txt"); File.WriteAllText(txt, "x"); Assert.Throws<InvalidDataException>(() => svc.ImportSteamCmd(txt));
         var evil = Path.Combine(_f.Temp, "evil.zip"); File.WriteAllBytes(evil, ZipBytes(("steamcmd.exe", "x"), ("../escape.txt", "bad")));

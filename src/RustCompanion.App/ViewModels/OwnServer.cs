@@ -109,7 +109,9 @@ public sealed partial class OwnServerViewModel : ObservableObject
     private void RefreshInstall()
     {
         IsInstalled = _paths.IsInstalled;
-        InstallText = IsInstalled ? $"Установлен (сборка {SteamCmdService.ReadBuildId(_paths.Manifest) ?? "?"}), путь: {_paths.DedicatedServer}" : "Не установлен. Нажмите «Скачать сервер» — понадобится около 15 ГБ свободного места.";
+        InstallText = IsInstalled ? $"Установлен (сборка {SteamCmdService.ReadBuildId(_paths.Manifest) ?? "?"}), путь: {_paths.DedicatedServer}"
+            : _paths.HasPartialInstall ? "Установка не завершена (прервана). Нажмите «Скачать сервер» — загрузка продолжится с того же места."
+            : "Не установлен. Нажмите «Скачать сервер» — понадобится около 15 ГБ свободного места.";
         if (!IsInstalled && !_runtime.IsBusyOrRunning) { StatusText = "Сервер не установлен"; StatusKind = "idle"; }
         UpdateCommands();
     }
@@ -177,7 +179,7 @@ public sealed partial class OwnServerViewModel : ObservableObject
             Message = "Проверяю и копирую карту…";
             var entry = await _maps.ImportAsync(dlg.FileName);
             _settings = _settings with { ActiveMapId = entry.Id }; _config.Save(_settings); ShowSettings();
-            Message = $"Карта «{entry.DisplayName}» проверена, скопирована в папку Maps и подготовлена: при запуске сервер получит её через server.levelurl с локального адреса." + (ServerActive ? " Перезапустите сервер, чтобы карта применилась." : "");
+            Message = $"Карта «{entry.DisplayName}» проверена, скопирована в папку Maps и подготовлена: при запуске сервер получит её через server.levelurl (file:///… путь к файлу в папке Maps)." + (ServerActive ? " Перезапустите сервер, чтобы карта применилась." : "");
             AddLine("Companion", $"Выбрана карта «{entry.DisplayName}» ({entry.Size / 1048576.0:0.0} МБ), файл: {_maps.FilePath(entry)}");
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { Message = "Карта не выбрана: " + ex.Message; }
