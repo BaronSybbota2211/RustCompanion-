@@ -48,7 +48,7 @@ internal sealed class SteamLoginWindow : Window
 
     public SteamLoginWindow()
     {
-        Title = "Rust Companion — вход через Steam";
+        Title = "Wipe Nexus — вход через Steam";
         Width = 560; Height = 760; MinWidth = 420; MinHeight = 520;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Content = _web;

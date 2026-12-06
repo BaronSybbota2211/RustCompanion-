@@ -119,7 +119,7 @@ public sealed partial class MainViewModel : ObservableObject
         browser.ServerOpened += async (srv, dbId) => { await RefreshServerListsAsync(); await watch.ShowServerAsync(dbId); };
         servers.ServersChanged += () => _ = OnServersChangedAsync(reloadWatch: true);       // сервер удалён/добавлен на вкладке «Серверы» → «Наблюдение» и «Поиск сервера» обновляются
         watch.ServersChanged += () => _ = OnServersChangedAsync(reloadWatch: false);       // сервер удалён на вкладке «Наблюдение» → «Серверы», прогнозы и т.д. обновляются
-        watch.ConfirmRemoveServer = text => System.Windows.MessageBox.Show(text, "Rust Companion", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) == System.Windows.MessageBoxResult.Yes;
+        watch.ConfirmRemoveServer = text => System.Windows.MessageBox.Show(text, "Wipe Nexus", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) == System.Windows.MessageBoxResult.Yes;
         _rustPlusDevices = rustPlusDevices; _availability = availability; _crawler = crawler;
         browser.PlayersAvailable += (sourceKey, list) => { watch.SetOnlinePlayers(sourceKey, list); _ = directory.UpsertKnownServerAsync(sourceKey, "", directoryClock.UtcNow); };   // открытый в поиске сервер попадает в собственную базу
         browser.TrackingChanged += () => _ = watch.RefreshAsync();

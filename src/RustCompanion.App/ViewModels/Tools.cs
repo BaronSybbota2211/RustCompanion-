@@ -113,7 +113,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private async Task TestTelegramAsync()
     {
         await SaveAsync();
-        var r = await _telegram.SendAsync("Rust Companion", "Тестовое сообщение: интеграция настроена.", default);
+        var r = await _telegram.SendAsync("Wipe Nexus", "Тестовое сообщение: интеграция настроена.", default);
         _diag.Record("Telegram test", r.State, r.Message);
         IntegrationStatus = r.IsOk ? "Telegram: тестовое сообщение доставлено." : r.Message;
     }
@@ -122,7 +122,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private async Task TestDiscordAsync()
     {
         await SaveAsync();
-        var r = await _discord.SendAsync("Rust Companion", "Тестовое сообщение: интеграция настроена.", default);
+        var r = await _discord.SendAsync("Wipe Nexus", "Тестовое сообщение: интеграция настроена.", default);
         _diag.Record("Discord test", r.State, r.Message);
         IntegrationStatus = r.IsOk ? "Discord: тестовое сообщение доставлено." : r.Message;
     }
@@ -130,7 +130,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task ExportDataAsync()
     {
-        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "JSON (*.json)|*.json", FileName = "rust-companion-export.json" };
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "JSON (*.json)|*.json", FileName = "wipe-nexus-export.json" };
         if (dlg.ShowDialog() != true) return;
         var json = await _export.ExportAsync(ExportActivity, DateTimeOffset.UtcNow);
         await System.IO.File.WriteAllTextAsync(dlg.FileName, json);
@@ -153,7 +153,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void BackupDatabase()
     {
-        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "SQLite (*.db)|*.db", FileName = $"companion-backup-{DateTime.Now:yyyyMMdd-HHmm}.db" };
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "SQLite (*.db)|*.db", FileName = $"wipe-nexus-backup-{DateTime.Now:yyyyMMdd-HHmm}.db" };
         if (dlg.ShowDialog() != true) return;
         if (System.IO.File.Exists(dlg.FileName)) System.IO.File.Delete(dlg.FileName);
         _database.BackupTo(dlg.FileName);

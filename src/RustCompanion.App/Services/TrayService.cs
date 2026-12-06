@@ -16,7 +16,7 @@ public sealed class TrayService : INotifier, IDisposable
         _icon = new System.Windows.Forms.NotifyIcon
         {
             Icon = RustCompanion.App.AppIcon.Tray,
-            Text = "Rust Companion",
+            Text = "Wipe Nexus",
             ContextMenuStrip = menu,
             Visible = true
         };

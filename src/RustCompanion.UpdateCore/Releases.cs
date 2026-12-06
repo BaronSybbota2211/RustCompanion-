@@ -18,10 +18,22 @@ public sealed record LatestResult(LatestKind Kind, string Message, ReleaseInfo? 
 public static class GitHubReleases
 {
     public const string Owner = "BaronSybbota2211";
-    public const string Repo = "RustCompanion-";
+    public const string Repo = "Wipe-Nexus";
+    /// <summary>Прежнее имя репозитория (до смены бренда на Wipe Nexus). Нужно, пока владелец ещё не переименовал репозиторий (запрос уходит туда после 404 по новому имени),
+    /// и потому что GitHub отдаёт ссылки на файлы с тем именем, под которым релиз был опубликован.</summary>
+    public const string LegacyRepo = "RustCompanion-";
 
     public static string LatestApiUrl(string owner = Owner, string repo = Repo) => $"https://api.github.com/repos/{owner}/{repo}/releases/latest";
     public static string DownloadPrefix(string owner = Owner, string repo = Repo) => $"https://github.com/{owner}/{repo}/releases/download/";
+
+    /// <summary>Файл принадлежит релизам нашего репозитория. Для репозитория по умолчанию допускается и прежний адрес (RustCompanion-): чужие репозитории и сайты по-прежнему отклоняются.</summary>
+    public static bool IsReleaseUrl(string? url, string owner = Owner, string repo = Repo)
+    {
+        if (string.IsNullOrEmpty(url)) return false;
+        if (url.StartsWith(DownloadPrefix(owner, repo), StringComparison.OrdinalIgnoreCase)) return true;
+        return string.Equals(owner, Owner, StringComparison.OrdinalIgnoreCase) && string.Equals(repo, Repo, StringComparison.OrdinalIgnoreCase)
+            && url.StartsWith(DownloadPrefix(owner, LegacyRepo), StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>«v1.27.0», «1.27», «V2.0.1-beta» → Version с четырьмя компонентами (1.27.0.0), чтобы версии сравнивались единообразно.</summary>
     public static bool TryParseVersion(string? text, out Version version)
@@ -48,13 +60,12 @@ public static class GitHubReleases
             var tag = Str(root, "tag_name");
             if (!TryParseVersion(tag, out var version)) return (null, $"не удалось определить версию из тега «{tag}»");
             if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) return (null, "в релизе нет файлов");
-            var prefix = DownloadPrefix(owner, repo);
             var list = new List<ReleaseAsset>();
             foreach (var a in assets.EnumerateArray())
             {
                 var name = Str(a, "name"); var url = Str(a, "browser_download_url");
                 if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(url)) continue;
-                if (!url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;   // только файлы релизов этого репозитория
+                if (!IsReleaseUrl(url, owner, repo)) continue;   // только файлы релизов этого репозитория
                 var size = a.TryGetProperty("size", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt64(out var l) ? l : 0;
                 var digest = Str(a, "digest");
                 var sha = digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) && IsHex64(digest[7..]) ? digest[7..].ToLowerInvariant() : null;
@@ -107,10 +118,12 @@ public sealed class UpdateClient : IDisposable
     {
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Get, GitHubReleases.LatestApiUrl(_owner, _repo));
-            req.Headers.Accept.ParseAdd("application/vnd.github+json");
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct); cts.CancelAfter(TimeSpan.FromSeconds(30));
-            using var resp = await _http.SendAsync(req, cts.Token).ConfigureAwait(false);
+            var first = await SendLatestAsync(_repo, cts.Token).ConfigureAwait(false);
+            // Репозиторий ещё не переименован в Wipe Nexus: ищем последний релиз под прежним именем (после переименования GitHub сам перенаправляет старый адрес).
+            if (first.StatusCode == HttpStatusCode.NotFound && _repo == GitHubReleases.Repo && string.Equals(_owner, GitHubReleases.Owner, StringComparison.OrdinalIgnoreCase))
+            { first.Dispose(); first = await SendLatestAsync(GitHubReleases.LegacyRepo, cts.Token).ConfigureAwait(false); }
+            using var resp = first;
             if (resp.StatusCode == HttpStatusCode.NotFound) return new(LatestKind.NoReleases, "В репозитории пока нет опубликованных релизов.");
             if (resp.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
                 return new(LatestKind.RateLimited, "GitHub временно ограничил число запросов. Повторите проверку позже.");
@@ -122,10 +135,17 @@ public sealed class UpdateClient : IDisposable
         catch (HttpRequestException ex) { return new(LatestKind.NetworkError, "Нет соединения с GitHub: " + ex.Message); }
     }
 
+    private async Task<HttpResponseMessage> SendLatestAsync(string repo, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, GitHubReleases.LatestApiUrl(_owner, repo));
+        req.Headers.Accept.ParseAdd("application/vnd.github+json");
+        return await _http.SendAsync(req, ct).ConfigureAwait(false);
+    }
+
     /// <summary>Скачивает файл релиза в <paramref name="destFile"/> (через временный .part). Адрес и итоговый хост проверяются.</summary>
     public async Task DownloadAsync(ReleaseAsset asset, string destFile, IProgress<(long Done, long Total)>? progress, CancellationToken ct)
     {
-        if (!asset.Url.StartsWith(GitHubReleases.DownloadPrefix(_owner, _repo), StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Адрес файла не относится к релизам репозитория.");
+        if (!GitHubReleases.IsReleaseUrl(asset.Url, _owner, _repo)) throw new InvalidOperationException("Адрес файла не относится к релизам репозитория.");
         var part = destFile + ".part";
         try
         {
@@ -155,7 +175,7 @@ public sealed class UpdateClient : IDisposable
 
     public async Task<string> DownloadTextAsync(ReleaseAsset asset, CancellationToken ct)
     {
-        if (!asset.Url.StartsWith(GitHubReleases.DownloadPrefix(_owner, _repo), StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Адрес файла не относится к релизам репозитория.");
+        if (!GitHubReleases.IsReleaseUrl(asset.Url, _owner, _repo)) throw new InvalidOperationException("Адрес файла не относится к релизам репозитория.");
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct); cts.CancelAfter(TimeSpan.FromSeconds(30));
         var s = await _http.GetStringAsync(asset.Url, cts.Token).ConfigureAwait(false);
         return s.Length > 200_000 ? s[..200_000] : s;

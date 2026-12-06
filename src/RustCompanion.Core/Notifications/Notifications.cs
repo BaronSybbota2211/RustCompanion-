@@ -74,7 +74,7 @@ public interface IOverlaySink
 {
     void Show(string eventId, string text);
     /// <summary>Уведомление с отдельными заголовком и текстом (для карточки Overlay). Реализации без отдельной поддержки получают прежнюю склеенную строку.</summary>
-    void Show(string eventId, string title, string text) => Show(eventId, $"Rust Companion — {title}: {text}");
+    void Show(string eventId, string title, string text) => Show(eventId, $"Wipe Nexus — {title}: {text}");
 }
 
 /// <summary>Группа оформления карточки Overlay: определяет цвет акцентной линии.</summary>
@@ -82,7 +82,7 @@ public enum ToastCategory { Alarm, Timer, Warning, Forecast, Restored, Info }
 
 public static class OverlayToastKinds
 {
-    public const string ProductPrefix = "Rust Companion — ";
+    public const string ProductPrefix = "Wipe Nexus — ";
 
     /// <summary>Группа оформления по идентификатору события. Неизвестные события — нейтральные (серые).</summary>
     public static ToastCategory CategoryOf(string eventId) => eventId switch
@@ -97,7 +97,7 @@ public static class OverlayToastKinds
         _ => ToastCategory.Info
     };
 
-    /// <summary>Разделяет готовую строку уведомления на заголовок и текст: префикс «Rust Companion — » снимается, заголовок берётся из вида события.</summary>
+    /// <summary>Разделяет готовую строку уведомления на заголовок и текст: префикс «Wipe Nexus — » снимается, заголовок берётся из вида события.</summary>
     public static (string Title, string Body) Split(string eventId, string text)
     {
         var body = text.StartsWith(ProductPrefix, StringComparison.Ordinal) ? text[ProductPrefix.Length..] : text;
@@ -110,7 +110,7 @@ public static class OverlayToastKinds
         };
         if (title is not null) return (title, body);
         var i = body.IndexOf(": ", StringComparison.Ordinal);            // формат «заголовок: текст» из роутера
-        return i > 0 && i <= 60 ? (body[..i], body[(i + 2)..]) : ("Rust Companion", body);
+        return i > 0 && i <= 60 ? (body[..i], body[(i + 2)..]) : ("Wipe Nexus", body);
     }
 }
 

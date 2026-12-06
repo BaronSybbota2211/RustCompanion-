@@ -9,11 +9,15 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>RustCompanion.App</RootNamespace>
     <AssemblyName>RustCompanion</AssemblyName>
-    <Version>1.30.0</Version>
+    <Version>1.29.0</Version>
+    <Product>Wipe Nexus</Product>
+    <AssemblyTitle>Wipe Nexus</AssemblyTitle>
+    <Description>Wipe Nexus — All-in-One Toolkit for Rust (Monitor • Control • Survive)</Description>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Resources\app.ico" />
     <Resource Include="Resources\logo-emblem.png" />
+    <Resource Include="Resources\wipe-nexus-logo.png" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />

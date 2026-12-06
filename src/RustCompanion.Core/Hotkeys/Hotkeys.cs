@@ -126,7 +126,7 @@ public sealed class HotkeyService
             _lastPress[ev] = now;
         }
         var result = await MarkCoreAsync(ev, now, ct);
-        if (_settings.Current.HotkeyConfirmOverlay) _overlay.Show("hotkey", "Rust Companion — " + result.Message);
+        if (_settings.Current.HotkeyConfirmOverlay) _overlay.Show("hotkey", "Wipe Nexus — " + result.Message);
         Marked?.Invoke(result);
         return result;
     }

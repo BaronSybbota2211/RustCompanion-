@@ -30,14 +30,14 @@ public class OverlayToastTests
     [Fact]
     public void Split_RouterFormat_GivesTitleAndBody()
     {
-        var (t, b) = OverlayToastKinds.Split("decay", "Rust Companion — Гниение: база распадётся через 10 минут");
+        var (t, b) = OverlayToastKinds.Split("decay", "Wipe Nexus — Гниение: база распадётся через 10 минут");
         Assert.Equal("Гниение", t); Assert.Equal("база распадётся через 10 минут", b);
     }
 
     [Fact]
     public void Split_GameEvent_UsesKindTitle()
     {
-        var (t, b) = OverlayToastKinds.Split(GameNotifyKind.Alarm, "Rust Companion — Сработала сигнализация на базе");
+        var (t, b) = OverlayToastKinds.Split(GameNotifyKind.Alarm, "Wipe Nexus — Сработала сигнализация на базе");
         Assert.Equal(GameNotifyKind.Title(GameNotifyKind.Alarm), t); Assert.Equal("Сработала сигнализация на базе", b);
     }
 
@@ -45,7 +45,7 @@ public class OverlayToastTests
     public void Split_UnknownFormat_KeepsWholeTextAsBody()
     {
         var (t, b) = OverlayToastKinds.Split("x", "просто текст");
-        Assert.Equal("Rust Companion", t); Assert.Equal("просто текст", b);
+        Assert.Equal("Wipe Nexus", t); Assert.Equal("просто текст", b);
     }
 
     [Fact]
@@ -67,6 +67,6 @@ public class OverlayToastTests
     {
         IOverlaySink sink = new Spy();
         sink.Show("decay", "Гниение", "через 10 минут");
-        Assert.Equal("decay|Rust Companion — Гниение: через 10 минут", Assert.Single(((Spy)sink).Shown));
+        Assert.Equal("decay|Wipe Nexus — Гниение: через 10 минут", Assert.Single(((Spy)sink).Shown));
     }
 }

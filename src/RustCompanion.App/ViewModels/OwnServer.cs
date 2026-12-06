@@ -397,7 +397,7 @@ public sealed partial class OwnServerViewModel : ObservableObject
         {
             var size = await _cleaner.MeasureAsync();
             var text = $"Будет удалён Rust Dedicated Server и его установочные файлы — {SteamCmdService.Gb(size)}." + (_runtime.IsBusyOrRunning ? "\nРаботающий сервер будет остановлен." : "") +
-                       "\nСохранённый мир внутри сервера тоже будет удалён.\n\nСохранятся: RustCompanion, настройки, список администраторов и SteamID64, пользовательские карты, конфигурации и резервные копии.\nПосле очистки сервер можно скачать заново.\n\nПродолжить?";
+                       "\nСохранённый мир внутри сервера тоже будет удалён.\n\nСохранятся: Wipe Nexus, настройки, список администраторов и SteamID64, пользовательские карты, конфигурации и резервные копии.\nПосле очистки сервер можно скачать заново.\n\nПродолжить?";
             if (MessageBox.Show(text, "Собственный сервер — очистка данных", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             if (_runtime.IsBusyOrRunning) { Message = "Останавливаю сервер…"; await _runtime.StopAsync(); }
             Message = "Удаляю файлы сервера…";

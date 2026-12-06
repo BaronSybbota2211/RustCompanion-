@@ -29,8 +29,11 @@ internal static class ShortcutRefresher
                         dynamic sc = shell.CreateShortcut(lnk);
                         string target = sc.TargetPath ?? "";
                         if (!string.Equals(Path.GetFileName(target), "RustCompanion.exe", StringComparison.OrdinalIgnoreCase)) continue;
-                        sc.TargetPath = installedExe; sc.WorkingDirectory = dir; sc.IconLocation = installedExe + ",0"; sc.Save();
+                        sc.TargetPath = installedExe; sc.WorkingDirectory = dir; sc.IconLocation = installedExe + ",0";
+                        if (string.Equals(Path.GetFileNameWithoutExtension(lnk), "Rust Companion", StringComparison.OrdinalIgnoreCase)) sc.Description = "Wipe Nexus";   // прежнее описание ярлыка
+                        sc.Save();
                         count++;
+                        RenameLegacy(lnk);
                     }
                     catch (Exception) { /* нет прав на общий ярлык или повреждённый ярлык — пропускаем */ }
                 }
@@ -38,6 +41,18 @@ internal static class ShortcutRefresher
         }
         catch (Exception) { }
         return count;
+    }
+
+    /// <summary>Ярлык со старым названием «Rust Companion» получает имя «Wipe Nexus» (если ярлыка с таким именем рядом ещё нет). Цель ярлыка уже перенаправлена выше.</summary>
+    private static void RenameLegacy(string lnk)
+    {
+        try
+        {
+            if (!string.Equals(Path.GetFileNameWithoutExtension(lnk), "Rust Companion", StringComparison.OrdinalIgnoreCase)) return;
+            var target = Path.Combine(Path.GetDirectoryName(lnk) ?? "", "Wipe Nexus.lnk");
+            if (!File.Exists(target)) File.Move(lnk, target);
+        }
+        catch (Exception) { /* нет прав или файл занят — оставляем старое имя, ярлык всё равно работает */ }
     }
 
     private static IEnumerable<(string Folder, bool Deep)> Folders()

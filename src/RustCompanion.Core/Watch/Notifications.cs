@@ -124,5 +124,5 @@ public sealed class NotificationDispatcher
     }
 
     public async Task<SourceResult<bool>> SendTestAsync(INotificationChannel channel, CancellationToken ct) =>
-        await channel.SendAsync("Rust Companion", "Тестовое сообщение: интеграция настроена.", ct);
+        await channel.SendAsync("Wipe Nexus", "Тестовое сообщение: интеграция настроена.", ct);
 }

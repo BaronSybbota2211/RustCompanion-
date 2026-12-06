@@ -12,14 +12,18 @@
             <StackPanel Margin="26,22,26,28">
                 <TextBlock Text="ОБЗОР СИСТЕМЫ" Style="{StaticResource Eyebrow}"/>
                 <TextBlock Text="Командный центр" Style="{StaticResource H1}" FontSize="27" Margin="0,3,0,2"/>
-                <TextBlock Text="Быстрый доступ к инструментам Rust Companion" Style="{StaticResource Muted}" Margin="0,0,0,17"/>
+                <TextBlock Text="Быстрый доступ к инструментам Wipe Nexus" Style="{StaticResource Muted}" Margin="0,0,0,17"/>
 
-                <Border Background="{StaticResource AccentGradient}" BorderBrush="#F04A4A" BorderThickness="1" Padding="16,13" Margin="0,0,0,16">
+                <Border Background="{StaticResource PanelGradient}" BorderBrush="{StaticResource Line}" BorderThickness="2,1,1,1" Padding="14" Margin="0,0,0,16">
                     <DockPanel LastChildFill="True">
-                        <TextBlock DockPanel.Dock="Right" Text="BRUTAL RED" FontSize="10" FontWeight="Bold" Foreground="#FFE3E3" VerticalAlignment="Center"/>
-                        <StackPanel>
-                            <TextBlock Text="SURVIVE. MONITOR. CONTROL." FontSize="15" FontWeight="Black" Foreground="White"/>
-                            <TextBlock Text="Инструменты сервера, события и устройства — в одном месте." FontSize="11" Foreground="#F5DADA" Margin="0,3,0,0"/>
+                        <!-- Основной логотип: исходное соотношение сторон 590×360, Stretch="Uniform" — без растяжения и искажений -->
+                        <Image DockPanel.Dock="Left" Source="{StaticResource MainLogo}" Height="150" Stretch="Uniform" Margin="0,0,22,0"
+                               RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" ToolTip="Wipe Nexus"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="WIPE NEXUS" FontSize="22" FontWeight="Black" Foreground="White"/>
+                            <TextBlock Text="All-in-One Toolkit for Rust" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="0,2,0,0"/>
+                            <TextBlock Text="Monitor • Control • Survive" FontSize="12" FontWeight="Bold" Foreground="#F5DADA" Margin="0,8,0,0"/>
+                            <TextBlock Text="Инструменты сервера, события и устройства — в одном месте." FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -712,7 +716,7 @@
     <DataTemplate DataType="{x:Type vm:NotificationsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24">
             <TextBlock Text="Уведомления" Style="{StaticResource H1}"/>
-            <TextBlock Text="BRUTAL RED / EVENT CONTROL CENTER" Style="{StaticResource Eyebrow}" Margin="0,-4,0,10"/>
+            <TextBlock Text="WIPE NEXUS / EVENT CONTROL CENTER" Style="{StaticResource Eyebrow}" Margin="0,-4,0,10"/>
             <TextBlock Style="{StaticResource Muted}" Text="По умолчанию всё выключено. У каждого события свои независимые переключатели: оверлей поверх игры и системные уведомления Windows. Отключение уведомления не останавливает таймеры, расчёты и историю — скрывается только показ."/>
             <TextBlock Text="Игровые уведомления: Rust+ и наблюдаемые игроки" FontWeight="SemiBold" Margin="0,14,0,4"/>
             <TextBlock Text="{Binding ChannelMessage}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>

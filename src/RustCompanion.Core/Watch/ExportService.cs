@@ -58,7 +58,7 @@ public sealed class ExportService
     {
         ExportDocument? doc;
         try { doc = JsonSerializer.Deserialize<ExportDocument>(json); }
-        catch (JsonException) { throw new InvalidDataException("Файл не является корректным JSON экспорта Rust Companion."); }
+        catch (JsonException) { throw new InvalidDataException("Файл не является корректным JSON экспорта Wipe Nexus."); }
         if (doc is null) throw new InvalidDataException("Файл пуст или повреждён.");
         if (doc.Version > SupportedVersion) throw new InvalidDataException($"Версия файла ({doc.Version}) новее поддерживаемой ({SupportedVersion}).");
         if (doc.Version < 1) throw new InvalidDataException("Неизвестная версия файла.");

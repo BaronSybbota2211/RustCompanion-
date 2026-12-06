@@ -14,7 +14,7 @@ namespace RustCompanion.App.ViewModels;
 /// <summary>Сведения о программе: версия и дата обновления обновляются при каждом выпуске (версия — в RustCompanion.App.csproj).</summary>
 public static class AppInfo
 {
-    public const string ProductName = "Rust Companion";
+    public const string ProductName = "Wipe Nexus";
     public const string ReleaseDate = "01.12.2026";
     public const string Author = "Барон Суббота";
     public const string TelegramHandle = "@Gigibon";

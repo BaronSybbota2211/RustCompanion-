@@ -3,13 +3,14 @@
                     xmlns:local="clr-namespace:RustCompanion.App"
                     xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework">
 
-    <!-- Брендовые цвета «Щита»: тёмная сталь + красные детали. Красный акцент и фоны темы — в Theme.xaml. -->
+    <!-- Брендовые цвета Wipe Nexus: тёмная сталь + красные детали. Красный акцент и фоны темы — в Theme.xaml. -->
     <SolidColorBrush x:Key="SteelBrush" Color="#2A2627"/>
     <SolidColorBrush x:Key="SteelEdgeBrush" Color="#4A4446"/>
     <SolidColorBrush x:Key="RedDeepBrush" Color="#C41F28"/>
 
-    <!-- Логотип Rust Companion (щит с буквой R): растровая эмблема для заголовка окна; размер элемента Image не менялся, пропорции сохраняет Stretch="Uniform". -->
+    <!-- Эмблема Wipe Nexus (монограмма WN) для заголовка окна и основной логотип для главной страницы; пропорции сохраняет Stretch="Uniform". -->
     <BitmapImage x:Key="AppLogo" UriSource="pack://application:,,,/Resources/logo-emblem.png" CacheOption="OnLoad"/>
+    <BitmapImage x:Key="MainLogo" UriSource="pack://application:,,,/Resources/wipe-nexus-logo.png" CacheOption="OnLoad"/>
 
     <!-- Фон уведомления Overlay: тёмная пластина со срезанными углами, красной линией сверху и стальной рамкой. Тип события меняет только AccentBrush. -->
     <Style x:Key="ToastCard" TargetType="local:ChamferBorder">

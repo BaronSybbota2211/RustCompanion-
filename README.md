@@ -1,15 +1,33 @@
-# Rust Companion
+<p align="center">
+  <img src="src/RustCompanion.App/Resources/wipe-nexus-logo.png" alt="Wipe Nexus" width="420">
+</p>
 
-Windows-приложение (WPF, .NET 10) для игроков Rust. **Не читает память игры, не внедряется в процесс Rust, не обходит EAC.**
+<h1 align="center">Wipe Nexus</h1>
 
-## Сборка (Windows, .NET 10 SDK)
-Запустите `setup.cmd`: restore → сборка → тесты → `publish\RustCompanion.exe` → установка в `%LOCALAPPDATA%\Programs\RustCompanion` → ярлык «Rust Companion» на рабочем столе (с иконкой программы; лог — `setup.log`). Перед запуском закройте приложение. Вручную:
+<p align="center"><b>All-in-One Toolkit for Rust</b><br>Monitor • Control • Survive</p>
+
+<p align="center">
+  <a href="https://github.com/BaronSybbota2211/Wipe-Nexus/releases">Релизы</a> ·
+  <a href="docs/RELEASES.md">Выпуск обновлений</a> ·
+  <a href="docs/BRAND.md">Фирменный стиль</a>
+</p>
+
+Wipe Nexus — Windows-приложение (WPF, .NET 10) для игроков Rust: мониторинг серверов и игроков, события и таймеры, Rust+, умные устройства и собственный Rust-сервер в одном окне. **Не читает память игры, не внедряется в процесс Rust, не обходит EAC.**
+
+> Проект ранее назывался **Rust Companion**. Настройки и данные сохраняются: приложение продолжает использовать папку `%LOCALAPPDATA%\RustCompanion`, а файл программы по-прежнему называется `RustCompanion.exe` (так его находят установленные версии и Updater).
+
+## Установка и обновление
+**Из релиза.** Скачайте архив `RustCompanion-<версия>-win-x64.zip` со страницы [Releases](https://github.com/BaronSybbota2211/Wipe-Nexus/releases), распакуйте в любую папку и запустите `RustCompanion.exe` (в окне и на ярлыке программа называется Wipe Nexus).
+
+**Из исходников (Windows, .NET 10 SDK).** Запустите `setup.cmd`: restore → сборка → тесты → `publish\RustCompanion.exe` → установка в `%LOCALAPPDATA%\Programs\RustCompanion` → ярлык «Wipe Nexus» на рабочем столе (с иконкой программы; лог — `setup.log`). Старый ярлык «Rust Companion» заменяется. Перед запуском закройте приложение. Вручную:
 
     dotnet restore
     dotnet test tests/RustCompanion.Tests
     dotnet run --project src/RustCompanion.App
 
-Данные: `%LOCALAPPDATA%\RustCompanion` (companion.db, logs, secrets). Версии NuGet-пакетов заданы без проверки — при ошибке restore обновите их.
+**Обновление.** Раздел «О программе» → «Проверить обновление» → «Установить обновление» (запускает `Updater.exe`: скачивает релиз из GitHub Releases, проверяет SHA-256, закрывает программу, заменяет файлы с откатом при ошибке и запускает новую версию; ярлыки перенаправляются на новую версию). Подробности и порядок публикации релиза — в [docs/RELEASES.md](docs/RELEASES.md).
+
+Данные: `%LOCALAPPDATA%\RustCompanion` (companion.db, logs, secrets) — не затрагиваются обновлением. Версии NuGet-пакетов заданы без проверки — при ошибке restore обновите их.
 Проект собирается .NET 10 SDK; на Linux для восстановления/сборки WPF добавьте `-p:EnableWindowsTargeting=true`. Запуск приложения требует Windows.
 
 ## Что есть

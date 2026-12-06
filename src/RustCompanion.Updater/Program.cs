@@ -4,12 +4,12 @@ using RustCompanion.Updates;
 namespace RustCompanion.Updater;
 
 /// <summary>
-/// Updater.exe: проверяет последний релиз в GitHub Releases (https://github.com/BaronSybbota2211/RustCompanion-), скачивает архив, проверяет SHA-256,
-/// распаковывает во временную папку внутри папки программы, закрывает Rust Companion, ставит файлы с откатом при любой ошибке и запускает программу.
+/// Updater.exe: проверяет последний релиз в GitHub Releases (https://github.com/BaronSybbota2211/Wipe-Nexus), скачивает архив, проверяет SHA-256,
+/// распаковывает во временную папку внутри папки программы, закрывает Wipe Nexus, ставит файлы с откатом при любой ошибке и запускает программу.
 /// Данные пользователя (база, настройки, ключи) лежат в %LOCALAPPDATA%\RustCompanion и обновлением не затрагиваются.
 /// Параметры: --check (только проверить, код 10 = есть обновление), --force (переустановить текущую версию), --no-launch (не запускать программу),
 /// --require-checksum (останавливаться, если у релиза нет SHA-256; по умолчанию без суммы обновление ставится с предупреждением, если архив прошёл остальные проверки).
-/// Перед заменой файлов Updater сам закрывает все запущенные копии Rust Companion (мягко, по сигналу выхода, затем принудительно), после обновления запускает новую версию и перенаправляет ярлыки на неё.
+/// Перед заменой файлов Updater сам закрывает все запущенные копии Wipe Nexus (мягко, по сигналу выхода, затем принудительно), после обновления запускает новую версию и перенаправляет ярлыки на неё.
 /// Коды выхода: 0 — готово или обновлений нет; 1 — отмена/непредвиденная ошибка; 2 — нет сети; 3 — релиз/скачивание/проверка; 4 — не удалось обновить файлы (старая версия цела); 5 — программа не закрыта; 10 — обновление доступно (--check).
 /// </summary>
 internal static class Program
@@ -25,7 +25,7 @@ internal static class Program
         _args = args;
         try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch (Exception) { }
         _interactive = !Console.IsInputRedirected && !Console.IsOutputRedirected;
-        try { Console.Title = "Rust Companion — обновление"; } catch (Exception) { }
+        try { Console.Title = "Wipe Nexus — обновление"; } catch (Exception) { }
         using var mutex = new Mutex(true, @"Local\RustCompanion.Updater", out var first);
         if (!first) { Say("Updater уже запущен."); return 0; }
         using var cts = new CancellationTokenSource();
@@ -41,7 +41,7 @@ internal static class Program
         var exe = Path.Combine(InstallDir, InstalledVersion.MainExe);
         var current = InstalledVersion.Read(exe);
         var cur = current is null ? new Version(0, 0, 0, 0) : GitHubReleases.Normalize(current);
-        Say("Rust Companion — обновление");
+        Say("Wipe Nexus — обновление");
         Say("Папка программы: " + InstallDir);
         Say("Установленная версия: " + (current is null ? "не найдена" : cur.ToString(3)));
         Say("Проверяю наличие обновлений на GitHub…");
@@ -105,7 +105,7 @@ internal static class Program
             if (stagedVersion is not null && GitHubReleases.Normalize(stagedVersion) != info.Version)
                 return Finish(3, $"Версия программы в архиве ({GitHubReleases.Normalize(stagedVersion).ToString(3)}) не совпадает с версией релиза ({info.Version.ToString(3)}). Обновление отменено.", true);
 
-            if (!CloseRunningApps()) return Finish(5, "Не удалось закрыть запущенный Rust Companion. Закройте его вручную (в трее — «Выход» в меню значка) и запустите Updater снова.", true);
+            if (!CloseRunningApps()) return Finish(5, "Не удалось закрыть запущенный Wipe Nexus. Закройте его вручную (в трее — «Выход» в меню значка) и запустите Updater снова.", true);
 
             Say("Устанавливаю файлы…");
             var applied = InstallApplier.Apply(staged, InstallDir, files);
@@ -113,7 +113,7 @@ internal static class Program
             if (!File.Exists(exe)) return Finish(4, "После обновления не найден RustCompanion.exe.", true);
 
             var shortcuts = OperatingSystem.IsWindows() ? ShortcutRefresher.Refresh(exe) : 0;
-            var done = $"Готово: Rust Companion обновлён до версии {info.Version.ToString(3)} (файлов обновлено: {applied.Replaced}, ярлыков перенаправлено на новую версию: {shortcuts}).";
+            var done = $"Готово: Wipe Nexus обновлён до версии {info.Version.ToString(3)} (файлов обновлено: {applied.Replaced}, ярлыков перенаправлено на новую версию: {shortcuts}).";
             return Finish(0, done, true, pause: true);
         }
         finally { try { Directory.Delete(Path.Combine(InstallDir, InstallApplier.StagingFolder), true); } catch (Exception) { } }
@@ -155,7 +155,7 @@ internal static class Program
         catch (IOException) { return null; }
     }
 
-    /// <summary>Все запущенные копии Rust Companion (в любых папках), кроме самого Updater и хоста карты.</summary>
+    /// <summary>Все запущенные копии Wipe Nexus (в любых папках), кроме самого Updater и хоста карты.</summary>
     private static List<Process> FindRunningApps()
     {
         var host = MapHostPid(); var self = Environment.ProcessId;
@@ -170,7 +170,7 @@ internal static class Program
     {
         var apps = FindRunningApps();
         if (apps.Count == 0) return true;
-        Say($"Закрываю запущенный Rust Companion (копий: {apps.Count})…");
+        Say($"Закрываю запущенный Wipe Nexus (копий: {apps.Count})…");
         UpdateSignal.Request();
         foreach (var p in apps) { try { p.CloseMainWindow(); } catch (Exception) { } }
         var until = DateTime.UtcNow.AddSeconds(25);
@@ -199,7 +199,7 @@ internal static class Program
         var exe = Path.Combine(InstallDir, InstalledVersion.MainExe);
         if (launchApp && !Has("--no-launch") && !Has("--check") && File.Exists(exe))
         {
-            try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = InstallDir }); Say("Запускаю Rust Companion…"); }
+            try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = InstallDir }); Say("Запускаю Wipe Nexus…"); }
             catch (Exception ex) { Say("Не удалось запустить программу: " + ex.Message); }
         }
         return code;

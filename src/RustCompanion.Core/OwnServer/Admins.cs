@@ -60,7 +60,7 @@ public static class UsersCfg
 {
     public static string Render(IEnumerable<AdminEntry> entries)
     {
-        var sb = new StringBuilder("// Создано Rust Companion («Собственный сервер»). Список редактируется в программе; ручные правки будут перезаписаны.\n");
+        var sb = new StringBuilder("// Создано Wipe Nexus («Собственный сервер»). Список редактируется в программе; ручные правки будут перезаписаны.\n");
         foreach (var e in entries.Where(x => SteamId64.IsValid(x.SteamId)))
         {
             var cmd = e.Role == AdminRole.Moderator ? "moderatorid" : "ownerid";

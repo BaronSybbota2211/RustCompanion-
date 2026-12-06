@@ -70,7 +70,7 @@ public sealed class OverlayService : IOverlaySink
     }
 
     public void HideAll() => Application.Current?.Dispatcher.BeginInvoke(new Action(() => { _queue.Clear(); Render(); }));
-    public void ShowTest() => Show("test", "Rust Companion — тест оверлея: плашка поверх окон, без перехвата мыши и клавиатуры.");
+    public void ShowTest() => Show("test", "Wipe Nexus — тест оверлея: плашка поверх окон, без перехвата мыши и клавиатуры.");
     public void Invalidate() => _hud.Invalidate();
 
     /// <summary>Применить изменённые настройки (видимость, режим, позиция).</summary>

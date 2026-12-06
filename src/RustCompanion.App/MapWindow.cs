@@ -70,7 +70,7 @@ public sealed class MapWindow : Window
         _margin.ValueChanged += (_, _) => { if (_source.SelectedIndex > 0 && _rmBmp is not null) SetBackdrop(_rmBmp, (int)Math.Round(_margin.Value * _rmBmp.PixelWidth)); };
         WindowStyle = WindowStyle.None; AllowsTransparency = true; ResizeMode = ResizeMode.CanResizeWithGrip;   // AllowsTransparency нужен, чтобы Opacity делал окно прозрачным (без него карта лишь темнеет на чёрном фоне окна)
          ShowInTaskbar = true;
-        Icon = AppIcon.Source; Title = "Rust Companion — карта"; Width = 760; Height = 780; MinWidth = 240; MinHeight = 240; Background = new SolidColorBrush(Color.FromRgb(0x16, 0x1A, 0x1F));
+        Icon = AppIcon.Source; Title = "Wipe Nexus — карта"; Width = 760; Height = 780; MinWidth = 240; MinHeight = 240; Background = new SolidColorBrush(Color.FromRgb(0x16, 0x1A, 0x1F));
         foreach (var c in new CheckBox[] { _grid, _team, _events, _mons, _notes, _look, _follow, _top })
         { _bar.Children.Add(c); c.Click += (_, _) => { if (ReferenceEquals(c, _top)) Topmost = _top.IsChecked == true; else Refresh(); }; }
         _bar.Children.Add(_source); _bar.Children.Add(_margin);

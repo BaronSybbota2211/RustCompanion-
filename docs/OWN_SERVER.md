@@ -1,6 +1,6 @@
 # Вкладка «Собственный сервер»
 
-Настоящий Rust Dedicated Server на вашем компьютере, управляемый из RustCompanion. Режим этой версии — только локальный (подключение к `127.0.0.1`). Режим «Играть с друзьями» в интерфейсе есть, но неактивен: он появится в будущей версии (никакого туннелирования, Playit.gg, Tailscale, FRP и relay в этой версии нет).
+Настоящий Rust Dedicated Server на вашем компьютере, управляемый из Wipe Nexus. Режим этой версии — только локальный (подключение к `127.0.0.1`). Режим «Играть с друзьями» в интерфейсе есть, но неактивен: он появится в будущей версии (никакого туннелирования, Playit.gg, Tailscale, FRP и relay в этой версии нет).
 
 Способы скачивания и запуска взяты из рабочего комплекта `Rust_Local_Server_With_Map` (INSTALL_SERVER.bat / START_SERVER.bat): SteamCMD через PowerShell `Invoke-WebRequest`, установка `+force_install_dir … +login anonymous +app_update 258550 validate +quit`, запуск `RustDedicated.exe -batchmode …`, своя карта через `+server.levelurl "file:///…"`.
 

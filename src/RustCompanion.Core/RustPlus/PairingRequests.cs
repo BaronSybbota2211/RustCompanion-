@@ -225,6 +225,6 @@ public sealed class RustPlusDevicePairingService
         if (request is null || request.Status != RpPairingRequestStatus.Pending) return RpResult.Fail("not_pending", "Карточка уже обработана.");
         await _requests.SetStatusAsync(requestId, RpPairingRequestStatus.Dismissed, _clock.UtcNow, ct);
         _hub.NotifyPairingRequestsChanged();
-        return RpResult.Success with { Message = "Карточка скрыта только в Rust Companion; команда отклонения в Rust+ не отправлялась." };
+        return RpResult.Success with { Message = "Карточка скрыта только в Wipe Nexus; команда отклонения в Rust+ не отправлялась." };
     }
 }

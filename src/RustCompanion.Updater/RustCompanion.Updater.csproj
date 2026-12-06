@@ -8,8 +8,9 @@
     <RootNamespace>RustCompanion.Updater</RootNamespace>
     <ApplicationIcon>..\RustCompanion.App\Resources\app.ico</ApplicationIcon>
     <Version>1.0.0</Version>
-    <Product>Rust Companion Updater</Product>
-    <Description>Обновление Rust Companion из GitHub Releases</Description>
+    <Product>Wipe Nexus Updater</Product>
+    <AssemblyTitle>Wipe Nexus Updater</AssemblyTitle>
+    <Description>Обновление Wipe Nexus из GitHub Releases</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\RustCompanion.UpdateCore\RustCompanion.UpdateCore.csproj" />

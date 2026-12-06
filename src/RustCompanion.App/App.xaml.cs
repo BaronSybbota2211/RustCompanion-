@@ -207,7 +207,7 @@ public partial class App : Application
 
             await main.InitializeAsync(_cts.Token);
             if (recovered)
-                MessageBox.Show("База данных была повреждена. Она сохранена рядом с пометкой .corrupt, создана новая.", "Rust Companion");
+                MessageBox.Show("База данных была повреждена. Она сохранена рядом с пометкой .corrupt, создана новая.", "Wipe Nexus");
 
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _timer.Tick += async (_, _) => { try { await main.TickAsync(); } catch (Exception ex) { serilog.Error(ex, "Tick failed"); } };
@@ -227,7 +227,7 @@ public partial class App : Application
     {
         using var owner = new System.Windows.Forms.Form { TopMost = true, ShowInTaskbar = false, StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen };
         owner.Show();
-        System.Windows.Forms.MessageBox.Show(owner, text.Length > 1500 ? text[..1500] + "…" : text, "Rust Companion — " + title,
+        System.Windows.Forms.MessageBox.Show(owner, text.Length > 1500 ? text[..1500] + "…" : text, "Wipe Nexus — " + title,
             System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
     }
 

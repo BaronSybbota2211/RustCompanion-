@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="RUST COMPANION" Width="1480" Height="920" MinWidth="960" MinHeight="620" FontSize="13" FontFamily="Segoe UI"
+        Title="WIPE NEXUS" Width="1480" Height="920" MinWidth="960" MinHeight="620" FontSize="13" FontFamily="Segoe UI"
         Background="{StaticResource Bg}" WindowStartupLocation="CenterScreen">
     <shell:WindowChrome.WindowChrome>
         <!-- Системная рамка убрана, но привязка к краям (Snap), перетаскивание за панель, изменение размера и системное меню работают средствами Windows -->
@@ -18,8 +18,8 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Image Grid.Column="0" Source="{StaticResource AppLogo}" Width="22" Height="24" Margin="12,0,10,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
-                <TextBlock Grid.Column="1" Text="RUST COMPANION" FontSize="13" FontWeight="Bold" Foreground="#F0ECEA" VerticalAlignment="Center"/>
+                <Image Grid.Column="0" Source="{StaticResource AppLogo}" Width="24" Height="24" Margin="12,0,10,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock Grid.Column="1" Text="WIPE NEXUS" FontSize="13" FontWeight="Bold" Foreground="#F0ECEA" VerticalAlignment="Center"/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
                     <Border Width="1" Height="18" Background="#3A3436" Margin="0,0,14,0"/>
                     <Ellipse Width="8" Height="8" Fill="{Binding RustPlus.StateColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
@@ -67,7 +67,7 @@
                             <Ellipse Width="8" Height="8" Fill="#20C45A" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <TextBlock Text="ПРИЛОЖЕНИЕ ГОТОВО" FontSize="9" FontWeight="Bold" Foreground="#B7B0AE"/>
                         </StackPanel>
-                        <TextBlock Text="BRUTAL RED  /  DESKTOP" FontSize="9" Foreground="#746D6B" Margin="16,5,0,0"/>
+                        <TextBlock Text="WIPE NEXUS  /  DESKTOP" FontSize="9" Foreground="#746D6B" Margin="16,5,0,0"/>
                     </StackPanel>
                 </Border>
             </Grid>
